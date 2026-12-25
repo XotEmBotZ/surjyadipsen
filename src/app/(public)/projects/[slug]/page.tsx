@@ -1,4 +1,5 @@
 import { getReader } from "@/lib/reader";
+import { getImageDimensions } from "@/lib/image-size";
 import { notFound } from "next/navigation";
 import Markdoc from "@markdoc/markdoc";
 import Link from "next/link";
@@ -138,6 +139,12 @@ export default async function Project({
     ? formatDotDate(project.lastUpdatedDate)
     : null;
 
+  const projectImageDims = project.images?.length
+    ? await Promise.all(
+        project.images.map((img) => getImageDimensions(img as string))
+      )
+    : [];
+
   return (
     <main className="mx-auto flex w-full grow flex-col items-center pb-32 md:max-w-9/10">
       <JSONLD data={[creativeWorkSchema, breadcrumbSchema]} />
@@ -218,9 +225,9 @@ export default async function Project({
                         <Image
                           src={img as string}
                           alt=""
-                          width={0}
-                          height={0}
-                          sizes="(max-width: 768px) 50vw, 33vw"
+                          width={projectImageDims[i]?.width ?? 1200}
+                          height={projectImageDims[i]?.height ?? 675}
+                          sizes="(max-width: 768px) 50vw, 20vw"
                           className="h-auto w-full"
                         />
                       </div>
@@ -286,9 +293,9 @@ export default async function Project({
                     <Image
                       src={project.images[0] as string}
                       alt={project.name}
-                      width={0}
-                      height={0}
-                      sizes="100vw"
+                      width={projectImageDims[0]?.width ?? 1200}
+                      height={projectImageDims[0]?.height ?? 675}
+                      sizes="(max-width: 768px) 100vw, 75vw"
                       className="h-auto w-full"
                     />
                   ) : (

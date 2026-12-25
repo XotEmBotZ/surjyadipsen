@@ -5,6 +5,7 @@ import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { reactComponents } from "./custom-components";
 import { CopyCodeButton } from "./copy-code-button";
+import { getImageDimensions } from "@/lib/image-size";
 import {
   createHighlighter,
   type BundledLanguage,
@@ -181,7 +182,7 @@ const components = {
       {children}
     </Link>
   ),
-  Image: ({
+  Image: async ({
     src,
     alt,
     title,
@@ -191,25 +192,28 @@ const components = {
     alt: string;
     title?: string;
     className?: string;
-  }) => (
-    <figure className={cn("my-8", className)}>
-      <div className="border-primary bg-surface-muted overflow-hidden border-2 p-2">
-        <Image
-          src={src}
-          alt={alt}
-          width={0}
-          height={0}
-          sizes="100vw"
-          className="h-auto w-full"
-        />
-      </div>
-      {(alt || title) && (
-        <figcaption className="font-technical-sm mt-3 text-center text-[10px] tracking-tighter uppercase opacity-60">
-          PLATE: {title || alt}
-        </figcaption>
-      )}
-    </figure>
-  ),
+  }) => {
+    const dims = await getImageDimensions(src);
+    return (
+      <figure className={cn("my-8", className)}>
+        <div className="border-primary bg-surface-muted overflow-hidden border-2 p-2">
+          <Image
+            src={src}
+            alt={alt}
+            width={dims.width}
+            height={dims.height}
+            sizes="(max-width: 768px) 100vw, 75vw"
+            className="h-auto w-full"
+          />
+        </div>
+        {(alt || title) && (
+          <figcaption className="font-technical-sm mt-3 text-center text-[10px] tracking-tighter uppercase opacity-60">
+            PLATE: {title || alt}
+          </figcaption>
+        )}
+      </figure>
+    );
+  },
   Fence: async ({
     content,
     language,

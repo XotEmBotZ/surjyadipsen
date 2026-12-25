@@ -1,4 +1,5 @@
 import { getReader } from "@/lib/reader";
+import { getImageDimensions } from "@/lib/image-size";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Markdoc from "@markdoc/markdoc";
@@ -123,6 +124,10 @@ export default async function Post({
     .filter((p) => p.slug !== slug)
     .slice(0, 3);
 
+  const postImageDims = post.image
+    ? await getImageDimensions(post.image)
+    : null;
+
   return (
     <main className="mx-auto flex w-full grow flex-col items-center px-6 pb-32 md:max-w-9/10">
       <JSONLD data={[blogPostingSchema, breadcrumbSchema]} />
@@ -171,9 +176,9 @@ export default async function Post({
               <Image
                 src={post.image}
                 alt=""
-                width={0}
-                height={0}
-                sizes="100vw"
+                width={postImageDims?.width ?? 1200}
+                height={postImageDims?.height ?? 675}
+                sizes="(max-width: 768px) 100vw, 75vw"
                 className="h-auto w-full"
               />
             </div>
