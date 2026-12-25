@@ -65,11 +65,18 @@ export default async function PostsPage() {
     { name: "Posts", item: "/posts" },
   ]);
 
+  const now = new Date();
+  const renderedDate = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, "0")}.${String(now.getDate()).padStart(2, "0")}`;
+
   return (
     <main className="grow pb-32 md:pb-12">
       <JSONLD data={[itemListSchema, breadcrumbSchema]} />
       <Container>
-        <DisplayPosts initialPosts={serializedPosts} categories={categories} />
+        <DisplayPosts
+          initialPosts={serializedPosts}
+          categories={categories}
+          renderedDate={renderedDate}
+        />
       </Container>
     </main>
   );

@@ -7,7 +7,7 @@ import { ScrollIndicator } from "@/components/ScrollIndicator";
 import { Open_Sans } from "next/font/google";
 import Markdoc from "@markdoc/markdoc";
 import { MarkdocRenderer } from "@/components/markdoc-renderer";
-import { sendContactMessage } from "@/app/actions/contact";
+import { ContactForm } from "@/components/contact-form";
 import { sortProjects } from "@/lib/utils";
 import {
   ResumeDownloadButton,
@@ -23,10 +23,6 @@ export default async function HomePage() {
 
   // Safety checks for singletons
   const profile = await reader.singletons.profile.read().catch(() => null);
-
-  const settings = profile;
-  const details = profile;
-  const about = profile;
 
   // Safety checks for collections
   const posts = (await reader.collections.posts.all().catch(() => [])) || [];
@@ -93,17 +89,17 @@ export default async function HomePage() {
 
             <div className="mt-16 flex flex-col items-center gap-0 md:flex-row md:items-start md:gap-10">
               <div className="relative aspect-square max-h-90 w-1/2 shrink-0 p-1">
-                {details?.picture ? (
+                {profile?.picture ? (
                   <Image
-                    src={details.picture}
-                    alt={details.name || "Profile"}
+                    src={profile.picture}
+                    alt={profile.name || "Profile"}
                     fill
                     className="object-contain"
                   />
                 ) : (
                   <div className="bg-secondary flex h-full w-full items-center justify-center">
                     <span className="text-5xl font-black">
-                      {details?.name?.[0] || "S"}
+                      {profile?.name?.[0] || "S"}
                     </span>
                   </div>
                 )}
@@ -112,15 +108,14 @@ export default async function HomePage() {
               <div className="max-w-md space-y-8">
                 <div className="space-y-2">
                   <h2 className="text-secondary font-mono text-sm font-bold tracking-[0.2em] uppercase">
-                    OPERATOR // {details?.name || "IDENTITY_PENDING"}
+                    OPERATOR // {profile?.name || "IDENTITY_PENDING"}
                   </h2>
                   <p className="font-mono text-xs uppercase opacity-60">
-                    ROLE: {details?.role || "SYSTEM ARCHITECT"}
+                    ROLE: {profile?.role || "SYSTEM ARCHITECT"}
                   </p>
                 </div>
                 <p className="text-xl leading-tight font-bold md:text-3xl">
-                  {settings?.description ||
-                    "Technical Ledger and Documentation"}
+                  {profile?.description || "Technical Ledger and Documentation"}
                 </p>
               </div>
             </div>
@@ -189,10 +184,10 @@ export default async function HomePage() {
                   )}
                 </tbody>
               </table>
-              {details?.resume && (
+              {profile?.resume && (
                 <div className="border-primary border-t-2 p-4">
                   <ResumeDownloadButton
-                    href={details.resume}
+                    href={profile.resume}
                     className="bg-primary text-canvas hover:bg-canvas hover:text-primary border-primary flex items-center justify-center gap-2 border-2 px-6 py-3 font-mono text-xs font-bold tracking-widest uppercase transition-none"
                   >
                     <span>Download Technical Resume [PDF]</span>
@@ -209,7 +204,10 @@ export default async function HomePage() {
       {/* NEW SECTIONS FROM DESIGN GUIDE - MOBILE MORPHED */}
       <div className="mx-auto flex w-full flex-col gap-0 md:max-w-7xl md:gap-24 md:px-6 md:py-24">
         {/* Professional Ledger Section */}
-        <section className="border-primary flex flex-col border-t-2 md:border-t-0">
+        <section
+          id="ledger"
+          className="border-primary flex scroll-mt-20 flex-col border-t-2 md:border-t-0"
+        >
           <div className="bg-primary text-canvas flex items-center justify-between p-6 md:hidden">
             <h2 className="font-headline-lg text-lg font-black tracking-tighter uppercase">
               PROFESSIONAL LEDGER
@@ -234,9 +232,9 @@ export default async function HomePage() {
                       new Date(a.entry.dateRange.start).getTime()
                   )
                   .slice(0, 2)
-                  .map((exp, i) => (
+                  .map((exp) => (
                     <div
-                      key={i}
+                      key={exp.slug}
                       className="border-primary bg-surface-card flex flex-col gap-2 p-6 md:border-2 md:p-4"
                     >
                       <div className="border-primary flex items-start justify-between border-b-2 pb-2">
@@ -312,9 +310,9 @@ export default async function HomePage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {about?.skills?.map((skill, i) => (
+                    {profile?.skills?.map((skill) => (
                       <tr
-                        key={i}
+                        key={skill.category}
                         className="border-primary border-b-2 last:border-b-0"
                       >
                         <td className="border-primary border-r-2 p-2 text-[10px] font-bold uppercase">
@@ -345,12 +343,12 @@ export default async function HomePage() {
                 <span className="md:hidden">03 / </span>CORE COMPETENCIES
               </div>
               <div className="border-primary bg-surface-card flex flex-wrap gap-2 p-6 md:border-2 md:p-4">
-                {about?.skills
+                {profile?.skills
                   ?.flatMap((s) => s.items)
                   .slice(0, 15)
-                  .map((skill, i) => (
+                  .map((skill) => (
                     <span
-                      key={i}
+                      key={skill}
                       className="border-primary font-mono-data bg-canvas text-primary border-2 px-2 py-1 text-[10px] font-bold uppercase"
                     >
                       {skill}
@@ -370,9 +368,9 @@ export default async function HomePage() {
                 BIOGRAPHY // MISSION STATEMENT
               </div>
               <div className="border-primary bg-surface-card font-body-md text-md p-6 leading-relaxed uppercase italic opacity-90 md:border-2 md:border-l-8 md:p-8 md:text-lg">
-                {about?.bio ? (
+                {profile?.bio ? (
                   <MarkdocRenderer
-                    content={Markdoc.transform(Markdoc.parse(about.bio))}
+                    content={Markdoc.transform(Markdoc.parse(profile.bio))}
                   />
                 ) : (
                   "Awaiting transmission of operative background..."
@@ -386,9 +384,9 @@ export default async function HomePage() {
                 EDUCATION // CREDENTIALS
               </div>
               <div className="divide-primary flex h-full flex-col divide-y-2 md:gap-4 md:divide-y-0">
-                {about?.education?.map((edu, i) => (
+                {profile?.education?.map((edu) => (
                   <div
-                    key={i}
+                    key={`${edu.institution}-${edu.degree}`}
                     className="border-primary bg-surface-card flex flex-col gap-1 p-6 md:border-2 md:p-4"
                   >
                     <div className="border-primary/20 flex items-start justify-between border-b pb-1">
@@ -427,9 +425,9 @@ export default async function HomePage() {
           </h2>
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-8">
             {testimonials.length > 0 ? (
-              testimonials.slice(0, 3).map((t, i) => (
+              testimonials.slice(0, 3).map((t) => (
                 <div
-                  key={i}
+                  key={t.slug}
                   className="border-primary bg-surface-card relative flex flex-col gap-4 border-2 p-6"
                 >
                   <div className="bg-primary text-canvas font-mono-data absolute -top-3 -right-2 px-2 py-1 text-[10px] uppercase">
@@ -475,7 +473,7 @@ export default async function HomePage() {
             {sortedProjects.length > 0 ? (
               sortedProjects.slice(0, 3).map((project, i) => (
                 <div
-                  key={i}
+                  key={project.slug}
                   className="border-primary bg-canvas flex flex-col border-2"
                 >
                   <div className="border-primary bg-surface-muted group relative h-48 overflow-hidden border-b-2 md:aspect-video md:h-auto">
@@ -498,7 +496,12 @@ export default async function HomePage() {
                         Project: {project.entry.name}
                       </span>
                       <span className="font-mono-data border-primary bg-primary text-canvas border-2 px-2 text-xs md:hidden">
-                        2024
+                        {project.entry.dateRange?.start
+                          ? format(
+                              new Date(project.entry.dateRange.start),
+                              "yyyy"
+                            )
+                          : "N/A"}
                       </span>
                     </div>
                     <span className="font-technical-sm line-clamp-2 text-xs uppercase opacity-80 md:text-sm">
@@ -538,63 +541,16 @@ export default async function HomePage() {
             </p>
             <div className="font-mono-data text-mono-data mt-auto flex flex-col gap-2 text-xs md:text-sm">
               <span className="flex items-center gap-2">
-                <span>[M]</span> {details?.email || "pending@contact.net"}
+                <span>[M]</span> {profile?.email || "pending@contact.net"}
               </span>
               <span className="flex items-center gap-2">
-                <span>[L]</span> {details?.location || "SECTOR 4, NY"}
+                <span>[L]</span> {profile?.location || "SECTOR 4, NY"}
               </span>
             </div>
           </div>
           <div className="flex-1">
             <div className="border-primary border-2 bg-transparent p-6">
-              <form
-                action={sendContactMessage}
-                className="flex flex-col gap-4"
-                id="contactForm"
-              >
-                <div className="flex flex-col gap-1">
-                  <label className="font-technical-sm text-[10px] font-bold uppercase">
-                    OPERATOR_IDENTITY
-                  </label>
-                  <input
-                    name="name"
-                    required
-                    className="border-primary bg-canvas font-mono-data border-2 p-3 text-sm transition-all focus:border-l-8 focus:ring-0 focus:outline-none"
-                    placeholder="FULL NAME"
-                    type="text"
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label className="font-technical-sm text-[10px] font-bold uppercase">
-                    CONTACT_LINK
-                  </label>
-                  <input
-                    name="email"
-                    required
-                    className="border-primary bg-canvas font-mono-data border-2 p-3 text-sm transition-all focus:border-l-8 focus:ring-0 focus:outline-none"
-                    placeholder="EMAIL ADDRESS"
-                    type="email"
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label className="font-technical-sm text-[10px] font-bold uppercase">
-                    TRANSMISSION_DATA
-                  </label>
-                  <textarea
-                    name="message"
-                    required
-                    className="border-primary bg-canvas font-mono-data border-2 p-3 text-sm transition-all focus:border-l-8 focus:ring-0 focus:outline-none"
-                    placeholder="MESSAGE CONTENT"
-                    rows={4}
-                  ></textarea>
-                </div>
-                <button
-                  className="bg-primary text-canvas border-primary font-inter hover:bg-canvas hover:text-primary mt-2 border-2 py-4 font-extrabold tracking-widest uppercase transition-none"
-                  type="submit"
-                >
-                  SEND TRANSMISSION
-                </button>
-              </form>
+              <ContactForm />
             </div>
           </div>
         </section>

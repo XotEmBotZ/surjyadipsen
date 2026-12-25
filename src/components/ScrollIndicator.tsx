@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 export function ScrollIndicator() {
   const scrollToNext = () => {
-    const nextSection = document.getElementById("about");
+    const nextSection = document.getElementById("ledger");
     if (nextSection) {
       nextSection.scrollIntoView({ behavior: "smooth" });
     }

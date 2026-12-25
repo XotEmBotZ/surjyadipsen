@@ -2,38 +2,76 @@
 
 import { getPostHogClient } from "@/lib/posthog-server";
 
-export async function sendContactMessage(formData: FormData) {
-  const name = formData.get("name") as string;
-  const email = formData.get("email") as string;
-  const message = formData.get("message") as string;
+export type ContactFormState = {
+  status: "idle" | "success" | "error";
+  message: string;
+};
+
+const transmissionError: ContactFormState = {
+  status: "error",
+  message: "Failed to send transmission. Please try again.",
+};
+
+function getTrimmedField(formData: FormData, field: string) {
+  const value = formData.get(field);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+export async function sendContactMessage(
+  _prevState: ContactFormState,
+  formData: FormData
+): Promise<ContactFormState> {
+  const name = getTrimmedField(formData, "name");
+  const email = getTrimmedField(formData, "email");
+  const message = getTrimmedField(formData, "message");
+
+  if (!name || name.length > 120) {
+    return {
+      status: "error",
+      message: "Enter a name between 1 and 120 characters.",
+    };
+  }
+
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return {
+      status: "error",
+      message: "Enter a valid email address of at most 254 characters.",
+    };
+  }
+
+  if (!message || message.length > 2000) {
+    return {
+      status: "error",
+      message: "Enter a message between 1 and 2,000 characters.",
+    };
+  }
 
   const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
 
   if (!webhookUrl) {
     console.error("DISCORD_WEBHOOK_URL is not defined");
-    return;
+    return {
+      status: "error",
+      message: "Contact channel is temporarily unavailable.",
+    };
   }
 
   const discordMessage = {
-    content: "@everyone",
     embeds: [
       {
         title: "New Transmission Received",
         color: 0, // Black/Primary
+        description: `**TRANSMISSION_DATA**\n${message}`,
         fields: [
           {
             name: "OPERATOR_IDENTITY",
-            value: name || "Anonymous",
+            value: name,
             inline: true,
           },
           {
             name: "CONTACT_LINK",
-            value: email || "No email provided",
+            value: email,
             inline: true,
-          },
-          {
-            name: "TRANSMISSION_DATA",
-            value: message || "No message content",
           },
         ],
         timestamp: new Date().toISOString(),
@@ -54,17 +92,30 @@ export async function sendContactMessage(formData: FormData) {
     });
 
     if (!response.ok) {
-      throw new Error("Failed to send transmission to terminal.");
+      console.error("Discord webhook returned HTTP", response.status);
+      return transmissionError;
     }
-
-    const posthog = getPostHogClient();
-    posthog.capture({
-      distinctId: email,
-      event: "contact_form_submitted",
-      properties: { name, email },
-    });
-    await posthog.shutdown();
-  } catch (error) {
-    console.error("Webhook Error:", error);
+  } catch {
+    console.error("Failed to send transmission to Discord");
+    return transmissionError;
   }
+
+  try {
+    const posthog = getPostHogClient();
+    if (posthog) {
+      posthog.capture({
+        distinctId: email,
+        event: "contact_form_submitted",
+        properties: { name, email },
+      });
+      await posthog.shutdown();
+    }
+  } catch (error) {
+    console.error("Contact submission analytics failed:", error);
+  }
+
+  return {
+    status: "success",
+    message: "Transmission received. I'll respond within 48 hours.",
+  };
 }

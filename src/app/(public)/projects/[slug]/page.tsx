@@ -1,8 +1,8 @@
 import { getReader } from "@/lib/reader";
+import { notFound } from "next/navigation";
 import Markdoc from "@markdoc/markdoc";
 import Link from "next/link";
 import Image from "next/image";
-import { Container } from "@/components/layout-components";
 import { MarkdocRenderer } from "@/components/markdoc-renderer";
 import { format } from "date-fns";
 import { markdocTags, markdocNodes } from "@/components/custom-components";
@@ -80,21 +80,7 @@ export default async function Project({
   const settings = profile;
 
   if (!project) {
-    return (
-      <main className="grow">
-        <Container>
-          <h1 className="font-headline-xl text-headline-xl uppercase">
-            Project Not Found
-          </h1>
-          <Link
-            href="/projects"
-            className="font-technical-sm text-technical-sm mt-8 inline-block uppercase hover:underline"
-          >
-            ← Return to Archive
-          </Link>
-        </Container>
-      </main>
-    );
+    notFound();
   }
 
   // Handle Markdoc content from description field
@@ -340,9 +326,9 @@ export default async function Project({
               <span className="text-2xl font-black">#</span> RELATED OPERATIONS
             </h3>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              {relatedProjects.map((p, i) => (
+              {relatedProjects.map((p) => (
                 <div
-                  key={i}
+                  key={p.slug}
                   className="border-primary bg-surface-card border-2 p-4 md:p-6"
                 >
                   <div className="font-mono-data text-secondary mb-4 text-[10px] uppercase md:text-xs">

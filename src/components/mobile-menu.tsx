@@ -34,7 +34,7 @@ export function MobileMenu({ details }: MobileMenuProps) {
               onClick={closeMenu}
               className="border-primary hover:bg-primary hover:text-canvas border-2 px-4 py-3 transition-none"
             >
-              PROJECT
+              PORTFOLIO
             </Link>
             <Link
               href="/posts"
@@ -52,15 +52,17 @@ export function MobileMenu({ details }: MobileMenuProps) {
             </Link>
           </nav>
 
-          <div className="mt-auto pb-12">
-            <a
-              href={`mailto:${details?.email}`}
-              onClick={closeMenu}
-              className="border-primary bg-primary text-canvas font-inter hover:bg-canvas hover:text-primary block w-full border-2 py-4 text-center text-xl font-bold tracking-tighter uppercase transition-none"
-            >
-              CONTACT
-            </a>
-          </div>
+          {details?.email && (
+            <div className="mt-auto pb-12">
+              <a
+                href={`mailto:${details.email}`}
+                onClick={closeMenu}
+                className="border-primary bg-primary text-canvas font-inter hover:bg-canvas hover:text-primary block w-full border-2 py-4 text-center text-xl font-bold tracking-tighter uppercase transition-none"
+              >
+                CONTACT
+              </a>
+            </div>
+          )}
         </div>
       )}
     </div>

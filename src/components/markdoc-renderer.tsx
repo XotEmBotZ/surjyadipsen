@@ -177,7 +177,7 @@ const components = {
     language?: string;
     className?: string;
   }) => {
-    let html = "";
+    let html: string | null = null;
     try {
       html = await codeToHtml(content, {
         lang: language || "text",
@@ -191,12 +191,12 @@ const components = {
           theme: "min-light",
         });
       } catch {
-        html = `<pre><code>${content}</code></pre>`;
+        // Render plain text through React if both highlighting attempts fail.
       }
     }
 
     // Strip background-color inline styles to ensure transparency
-    html = html.replace(/background-color:\s*[^;]+;?/gi, "");
+    html = html?.replace(/background-color:\s*[^;]+;?/gi, "") ?? null;
 
     return (
       <div
@@ -214,8 +214,14 @@ const components = {
         )}
         <div
           className="font-mono-data overflow-x-auto p-2 text-xs leading-relaxed [&>pre]:bg-transparent [&>pre]:p-0"
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
+          dangerouslySetInnerHTML={html === null ? undefined : { __html: html }}
+        >
+          {html === null ? (
+            <pre>
+              <code>{content}</code>
+            </pre>
+          ) : null}
+        </div>
       </div>
     );
   },

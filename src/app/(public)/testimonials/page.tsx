@@ -60,7 +60,7 @@ export default async function TestimonialsPage() {
         <Section className="gap-gutter grid grid-cols-1 md:grid-cols-2">
           {testimonials.map((t, i) => (
             <article
-              key={i}
+              key={t.slug}
               className="border-primary bg-surface-card group relative flex flex-col gap-6 overflow-hidden border-2 p-5 md:p-8"
             >
               <div className="border-primary bg-canvas font-mono-data absolute top-4 right-4 rotate-12 border-2 px-2 py-1 text-[10px] font-bold uppercase opacity-80 transition-transform group-hover:rotate-0 md:px-3 md:text-xs">

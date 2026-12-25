@@ -21,9 +21,11 @@ type Post = {
 export default function DisplayPosts({
   initialPosts,
   categories,
+  renderedDate,
 }: {
   initialPosts: Post[];
   categories: string[];
+  renderedDate: string;
 }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
@@ -133,9 +135,7 @@ export default function DisplayPosts({
               ENTRIES: {filteredPosts.length.toString().padStart(3, "0")}
             </span>
             <span className="font-technical-sm text-[10px] uppercase opacity-40">
-              STAMP: {new Date().getFullYear()}.
-              {String(new Date().getMonth() + 1).padStart(2, "0")}.
-              {String(new Date().getDate()).padStart(2, "0")}
+              STAMP: {renderedDate}
             </span>
           </div>
         </div>

@@ -4,8 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Container, Section } from "@/components/layout-components";
-import config from "@/../keystatic.config";
-import { Entry } from "@keystatic/core/reader";
+import type config from "@/../keystatic.config";
+import type { Entry } from "@keystatic/core/reader";
 import posthog from "posthog-js";
 
 type ProjectList = {
@@ -162,12 +162,28 @@ export default function DisplayProject({
                         {project.entry.name}
                       </h2>
                       <span className="font-mono-data text-xs uppercase opacity-50">
-                        <span className="md:hidden">
-                          {project.slug.slice(0, 3).toUpperCase()}-24
-                        </span>
-                        <span className="hidden md:inline">
-                          {project.slug.slice(0, 4).toUpperCase()}-{2024 - i}
-                        </span>
+                        {(() => {
+                          const year = project.entry.dateRange?.start
+                            ? new Date(
+                                project.entry.dateRange.start
+                              ).getFullYear()
+                            : null;
+                          const shortYear = year
+                            ? String(year).slice(-2)
+                            : "XX";
+                          return (
+                            <>
+                              <span className="md:hidden">
+                                {project.slug.slice(0, 3).toUpperCase()}-
+                                {shortYear}
+                              </span>
+                              <span className="hidden md:inline">
+                                {project.slug.slice(0, 4).toUpperCase()}-
+                                {year ?? "N/A"}
+                              </span>
+                            </>
+                          );
+                        })()}
                       </span>
                     </div>
                     <p className="font-body-md md:text-body-md text-xs leading-tight uppercase opacity-80 md:leading-relaxed">

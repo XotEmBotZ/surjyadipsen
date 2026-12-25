@@ -1,8 +1,8 @@
 import { getReader } from "@/lib/reader";
+import { notFound } from "next/navigation";
 import Image from "next/image";
 import Markdoc from "@markdoc/markdoc";
 import Link from "next/link";
-import { Container } from "@/components/layout-components";
 import { MarkdocRenderer } from "@/components/markdoc-renderer";
 import { format } from "date-fns";
 import { markdocTags, markdocNodes } from "@/components/custom-components";
@@ -77,21 +77,7 @@ export default async function Post({
   const settings = profile;
 
   if (!post) {
-    return (
-      <main className="grow">
-        <Container>
-          <h1 className="font-headline-xl text-headline-xl uppercase">
-            Entry Not Found
-          </h1>
-          <Link
-            href="/posts"
-            className="font-technical-sm text-technical-sm mt-8 inline-block uppercase hover:underline"
-          >
-            ← Return to Ledger
-          </Link>
-        </Container>
-      </main>
-    );
+    notFound();
   }
 
   const { node } = await post.content();

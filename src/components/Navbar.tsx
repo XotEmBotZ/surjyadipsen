@@ -5,8 +5,6 @@ import { MobileMenu } from "./mobile-menu";
 export default async function NavBar() {
   const reader = await getReader();
   const profile = await reader.singletons.profile.read().catch(() => null);
-  const settings = profile;
-  const details = profile;
 
   return (
     <header className="bg-canvas border-primary sticky top-0 z-50 mx-auto flex w-full items-center justify-between rounded-none border-b-2 px-6 py-3 transition-none duration-0 md:py-4">
@@ -15,7 +13,7 @@ export default async function NavBar() {
           href="/"
           className="text-primary text-[13px] font-black tracking-tighter whitespace-nowrap uppercase sm:text-base md:text-2xl"
         >
-          {settings?.siteName || "FIELD NOTES"}
+          {profile?.siteName || "FIELD NOTES"}
         </Link>
         <nav className="hidden gap-2 md:flex">
           <Link
@@ -39,13 +37,15 @@ export default async function NavBar() {
         </nav>
       </div>
       <div className="flex items-center gap-4">
-        <a
-          href={`mailto:${details?.email}`}
-          className="border-primary bg-primary text-canvas font-inter hover:bg-canvas hover:text-primary hidden rounded-none border-2 px-4 py-2 text-sm font-bold tracking-tighter uppercase transition-none md:block"
-        >
-          CONTACT
-        </a>
-        <MobileMenu details={details} />
+        {profile?.email && (
+          <a
+            href={`mailto:${profile.email}`}
+            className="border-primary bg-primary text-canvas font-inter hover:bg-canvas hover:text-primary hidden rounded-none border-2 px-4 py-2 text-sm font-bold tracking-tighter uppercase transition-none md:block"
+          >
+            CONTACT
+          </a>
+        )}
+        <MobileMenu details={profile} />
       </div>
     </header>
   );
