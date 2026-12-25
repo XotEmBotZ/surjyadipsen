@@ -1,6 +1,8 @@
 import { getReader } from "@/lib/reader";
 import { getSiteUrl } from "@/lib/seo";
 
+export const dynamic = "force-static";
+
 function escapeXml(value: string): string {
   return value
     .replaceAll("&", "&amp;")
