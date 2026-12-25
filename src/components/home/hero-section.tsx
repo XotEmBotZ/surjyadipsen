@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import bg from "@/app/(public)/BG.png";
 import { formatShortDate } from "@/lib/date";
-import { ScrollIndicator } from "@/components/ScrollIndicator";
+import { ScrollIndicator } from "@/components/scroll-indicator";
 import { ResumeDownloadButton } from "@/components/posthog-trackers";
 import type { getPosts, getProfile } from "@/lib/reader";
 

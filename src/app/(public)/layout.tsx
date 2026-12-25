@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { getReader } from "@/lib/reader";
 import { getSiteUrl } from "@/lib/seo";
-import NavBar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import NavBar from "@/components/navbar";
+import Footer from "@/components/footer";
 
 export async function generateMetadata(): Promise<Metadata> {
   const reader = await getReader();
