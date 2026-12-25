@@ -20,6 +20,11 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${title}`,
     },
     description,
+    alternates: {
+      types: {
+        "application/rss+xml": "/rss.xml",
+      },
+    },
     openGraph: {
       title: {
         default: title,
