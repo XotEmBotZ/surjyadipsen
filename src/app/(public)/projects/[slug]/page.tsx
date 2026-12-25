@@ -4,7 +4,7 @@ import Markdoc from "@markdoc/markdoc";
 import Link from "next/link";
 import Image from "next/image";
 import { MarkdocRenderer } from "@/components/markdoc-renderer";
-import { format } from "date-fns";
+import { formatDotDate } from "@/lib/date";
 import { markdocTags, markdocNodes } from "@/components/custom-components";
 import { JSONLD } from "@/components/json-ld";
 import {
@@ -131,11 +131,11 @@ export default async function Project({
     .slice(0, 2);
 
   const dateStr = project.dateRange?.start
-    ? format(new Date(project.dateRange.start), "yyyy.MM.dd")
+    ? formatDotDate(project.dateRange.start)
     : "2024.10.12";
 
   const updatedDateStr = project.lastUpdatedDate
-    ? format(new Date(project.lastUpdatedDate), "yyyy.MM.dd")
+    ? formatDotDate(project.lastUpdatedDate)
     : null;
 
   return (

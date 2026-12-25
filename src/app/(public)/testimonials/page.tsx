@@ -1,6 +1,6 @@
 import { getReader } from "@/lib/reader";
 import { Container, Section } from "@/components/layout-components";
-import { format } from "date-fns";
+import { formatLogTimestamp, formatYear } from "@/lib/date";
 import Link from "next/link";
 import { getBreadcrumbSchema } from "@/lib/seo";
 import { JSONLD } from "@/components/json-ld";
@@ -71,17 +71,14 @@ export default async function TestimonialsPage() {
                 <span className="font-mono-data text-secondary text-[10px] uppercase md:text-xs">
                   ID: FN-LOG-
                   {t.entry.publishedDate
-                    ? format(new Date(t.entry.publishedDate), "yyyy")
+                    ? formatYear(t.entry.publishedDate)
                     : "2024"}
                   -{(i + 1).toString().padStart(3, "0")}
                 </span>
                 <span className="font-mono-data text-secondary text-[10px] uppercase md:text-xs">
                   STAMP:{" "}
                   {t.entry.publishedDate
-                    ? format(
-                        new Date(t.entry.publishedDate),
-                        "yyyy.MM.dd.HHmm.OOO"
-                      )
+                    ? formatLogTimestamp(t.entry.publishedDate)
                     : "2024.03.14.1200.UTC"}
                 </span>
               </div>

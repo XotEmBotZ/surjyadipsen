@@ -4,7 +4,7 @@ import Image from "next/image";
 import Markdoc from "@markdoc/markdoc";
 import Link from "next/link";
 import { MarkdocRenderer } from "@/components/markdoc-renderer";
-import { format } from "date-fns";
+import { formatIsoDate } from "@/lib/date";
 import { markdocTags, markdocNodes } from "@/components/custom-components";
 import { JSONLD } from "@/components/json-ld";
 import {
@@ -149,13 +149,11 @@ export default async function Post({
             <span>
               DATE:{" "}
               {post.publishedDate
-                ? format(new Date(post.publishedDate), "yyyy-MM-dd")
+                ? formatIsoDate(post.publishedDate)
                 : "----.--.--"}
             </span>
             {post.lastUpdatedDate && (
-              <span>
-                UPDATED: {format(new Date(post.lastUpdatedDate), "yyyy-MM-dd")}
-              </span>
+              <span>UPDATED: {formatIsoDate(post.lastUpdatedDate)}</span>
             )}
             <span>
               AUTHOR: {details?.name?.toUpperCase() || "SYSTEM ADMIN"}

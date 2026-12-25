@@ -2,7 +2,12 @@ import { getReader } from "@/lib/reader";
 import Image from "next/image";
 import Link from "next/link";
 import bg from "./BG.png";
-import { format } from "date-fns";
+import {
+  formatDotDate,
+  formatMonthYear,
+  formatShortDate,
+  formatYear,
+} from "@/lib/date";
 import { ScrollIndicator } from "@/components/ScrollIndicator";
 import { Open_Sans } from "next/font/google";
 import Markdoc from "@markdoc/markdoc";
@@ -164,10 +169,7 @@ export default async function HomePage() {
                       </td>
                       <td className="text-secondary px-5 py-5 text-right font-medium whitespace-nowrap">
                         {post.entry.publishedDate
-                          ? format(
-                              new Date(post.entry.publishedDate),
-                              "MMM d, yyyy"
-                            )
+                          ? formatShortDate(post.entry.publishedDate)
                           : "N/A"}
                       </td>
                     </tr>
@@ -243,17 +245,11 @@ export default async function HomePage() {
                         </span>
                         <span className="font-mono-data text-mono-data text-xs md:text-sm">
                           {exp.entry.dateRange.start
-                            ? format(
-                                new Date(exp.entry.dateRange.start),
-                                "MMM,yyyy"
-                              )
+                            ? formatMonthYear(exp.entry.dateRange.start)
                             : ""}
                           -
                           {exp.entry.dateRange.end
-                            ? format(
-                                new Date(exp.entry.dateRange.end),
-                                "MMM,yyyy"
-                              )
+                            ? formatMonthYear(exp.entry.dateRange.end)
                             : "PRESENT"}
                         </span>
                       </div>
@@ -395,7 +391,7 @@ export default async function HomePage() {
                       </span>
                       <span className="font-mono-data text-[10px]">
                         {edu.dateRange.end
-                          ? format(new Date(edu.dateRange.end), "yyyy")
+                          ? formatYear(edu.dateRange.end)
                           : "PRESENT"}
                       </span>
                     </div>
@@ -439,7 +435,7 @@ export default async function HomePage() {
                     </span>
                     <span>
                       {t.entry.publishedDate
-                        ? format(new Date(t.entry.publishedDate), "yyyy.MM.dd")
+                        ? formatDotDate(t.entry.publishedDate)
                         : ""}
                     </span>
                   </div>{" "}
@@ -497,10 +493,7 @@ export default async function HomePage() {
                       </span>
                       <span className="font-mono-data border-primary bg-primary text-canvas border-2 px-2 text-xs md:hidden">
                         {project.entry.dateRange?.start
-                          ? format(
-                              new Date(project.entry.dateRange.start),
-                              "yyyy"
-                            )
+                          ? formatYear(project.entry.dateRange.start)
                           : "N/A"}
                       </span>
                     </div>

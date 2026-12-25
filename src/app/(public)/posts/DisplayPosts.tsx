@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { format } from "date-fns";
+import { formatDotDate } from "@/lib/date";
 import posthog from "posthog-js";
 
 type Post = {
@@ -342,10 +342,7 @@ export default function DisplayPosts({
                         </span>
                         <span className="font-mono-data text-primary group-hover:text-canvas text-xs transition-none">
                           {post.entry.publishedDate
-                            ? format(
-                                new Date(post.entry.publishedDate),
-                                "yyyy.MM.dd"
-                              )
+                            ? formatDotDate(post.entry.publishedDate)
                             : "----.--.--"}
                         </span>
                       </div>
