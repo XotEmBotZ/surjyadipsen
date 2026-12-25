@@ -13,24 +13,6 @@ function Container({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function PageHeader({
-  title,
-  subtitle,
-  className,
-}: {
-  title: string;
-  subtitle?: string;
-  className?: string;
-}) {
-  return (
-    <header className={cn("border-primary border-b-4 pb-6", className)}>
-      <h1 className="font-headline-xl text-headline-xl text-primary uppercase">
-        {title} {subtitle && <span className="opacity-50">| {subtitle}</span>}
-      </h1>
-    </header>
-  );
-}
-
 function Section({ className, ...props }: React.ComponentProps<"section">) {
   return (
     <section
@@ -40,4 +22,4 @@ function Section({ className, ...props }: React.ComponentProps<"section">) {
   );
 }
 
-export { Container, PageHeader, Section };
+export { Container, Section };
