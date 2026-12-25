@@ -1,4 +1,4 @@
-import { getReader } from "@/lib/reader";
+import { getPosts, getProfile } from "@/lib/reader";
 import { getSiteUrl } from "@/lib/seo";
 
 export const dynamic = "force-static";
@@ -13,26 +13,12 @@ function escapeXml(value: string): string {
 }
 
 export async function GET() {
-  const reader = await getReader();
-  const [profile, posts] = await Promise.all([
-    reader.singletons.profile.read().catch(() => null),
-    reader.collections.posts.all().catch(() => []),
-  ]);
+  const [profile, sortedPosts] = await Promise.all([getProfile(), getPosts()]);
 
   const siteUrl = getSiteUrl();
   const siteTitle = profile?.siteName || "Field Notes";
   const siteDescription =
     profile?.description || "Technical ledger and field notes.";
-
-  const sortedPosts = [...posts].sort((a, b) => {
-    const dateA = a.entry.publishedDate
-      ? new Date(a.entry.publishedDate).getTime()
-      : 0;
-    const dateB = b.entry.publishedDate
-      ? new Date(b.entry.publishedDate).getTime()
-      : 0;
-    return dateB - dateA;
-  });
 
   const items = sortedPosts
     .map((post) => {

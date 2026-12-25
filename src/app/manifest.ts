@@ -1,9 +1,8 @@
 import type { MetadataRoute } from "next";
-import { getReader } from "@/lib/reader";
+import { getProfile } from "@/lib/reader";
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const reader = await getReader();
-  const profile = await reader.singletons.profile.read().catch(() => null);
+  const profile = await getProfile();
   const name = profile?.siteName || "Field Notes";
 
   return {
