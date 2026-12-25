@@ -21,6 +21,13 @@ export async function sendContactMessage(
   _prevState: ContactFormState,
   formData: FormData
 ): Promise<ContactFormState> {
+  if (getTrimmedField(formData, "website")) {
+    return {
+      status: "success",
+      message: "Transmission received. I'll respond within 48 hours.",
+    };
+  }
+
   const name = getTrimmedField(formData, "name");
   const email = getTrimmedField(formData, "email");
   const message = getTrimmedField(formData, "message");

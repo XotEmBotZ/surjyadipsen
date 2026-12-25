@@ -35,6 +35,16 @@ export function ContactForm() {
         if (!showSuccess) event.preventDefault();
       }}
     >
+      <div className="hidden" aria-hidden="true">
+        <label htmlFor={`${fieldId}-website`}>Website</label>
+        <input
+          id={`${fieldId}-website`}
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+        />
+      </div>
       <div className="flex flex-col gap-1">
         <label
           htmlFor={`${fieldId}-name`}
