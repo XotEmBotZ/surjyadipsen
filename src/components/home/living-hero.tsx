@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
@@ -48,10 +49,14 @@ const LEE_WAVE_ROWS = 22;
 export function LivingHero({
   layers,
   operatorName,
+  location,
+  pictureUrl,
   resumeUrl,
 }: {
   layers: AtmosphericLayer[];
   operatorName: string;
+  location?: string | null;
+  pictureUrl?: string | null;
   resumeUrl?: string | null;
 }) {
   const [activeIdx, setActiveIdx] = useState(DEFAULT_LAYER_INDEX);
@@ -125,6 +130,9 @@ export function LivingHero({
     if (altPointerRef.current) {
       altPointerRef.current.style.top = `${my * 100}%`;
     }
+
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("[data-layer-spine]")) return;
 
     // Zero-delay switch across all 4 vertical bands
     const nextIdx = Math.min(
@@ -561,15 +569,22 @@ export function LivingHero({
 
         {/* Two-column living hero body */}
         <div className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 items-center gap-10 py-8 md:grid-cols-[1.15fr_0.85fr] md:gap-12 md:py-12">
-          {/* Left Column */}
-          <div className="flex flex-col gap-5">
+          {/* Left Column: Altitude Spine + Portrait Masthead */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[78px_1fr] sm:items-stretch sm:gap-5">
             <div
-              className="flex flex-wrap gap-1.5 font-mono text-[10px] tracking-[0.08em] uppercase md:text-[11px]"
+              data-layer-spine
               role="tablist"
               aria-label="Atmospheric engineering layers"
+              style={{
+                borderColor: "var(--hero-fg)",
+                backgroundColor: "var(--hero-card-bg)",
+              }}
+              className="grid grid-cols-4 border-[1.5px] sm:flex sm:flex-col"
             >
               {layers.map((layer, idx) => {
                 const isActive = idx === activeIdx;
+                const shortName =
+                  layer.pill.split(" ").slice(1).join(" ") || layer.pill;
                 return (
                   <button
                     key={layer.id}
@@ -581,62 +596,96 @@ export function LivingHero({
                     style={{
                       borderColor: "var(--hero-fg)",
                       backgroundColor: isActive
-                        ? "var(--hero-fg)"
+                        ? "var(--hero-accent)"
                         : "transparent",
-                      color: isActive ? "var(--hero-inv)" : "var(--hero-fg)",
+                      color: isActive ? "#fff7db" : "var(--hero-fg)",
                     }}
                     className={
-                      "cursor-pointer border px-2.5 py-1 transition-[opacity,background-color,color] duration-100 " +
+                      "flex flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 border-r px-2 py-2.5 font-mono text-[10px] font-bold tracking-[0.06em] uppercase transition-[background-color,color,opacity] duration-100 last:border-r-0 sm:border-r-0 sm:border-b sm:last:border-b-0 " +
                       (isActive
-                        ? "font-bold opacity-100"
+                        ? "opacity-100"
                         : "opacity-72 hover:opacity-100")
                     }
                   >
-                    {layer.pill}
+                    <span>{shortName}</span>
+                    <span className="text-[9px] font-medium opacity-80">
+                      {layer.hpa}
+                    </span>
                   </button>
                 );
               })}
             </div>
 
-            <div
-              key={currentLayer.id}
-              className="animate-in slide-in-from-bottom-1 duration-100 ease-out"
-            >
-              <h1 className="font-sans text-5xl leading-[0.86] font-black tracking-tighter uppercase sm:text-6xl lg:text-7xl xl:text-[5.25rem]">
-                {currentLayer.titleLines[0]}
-                <br />
-                {currentLayer.titleLines[1]}
-              </h1>
-
-              <div className="mt-6 flex max-w-lg flex-col gap-2.5">
-                <p className="font-mono text-[11px] font-bold tracking-[0.14em] uppercase opacity-76 md:text-xs">
-                  {currentLayer.kicker}
-                </p>
-                <p className="text-base leading-snug font-semibold md:text-xl">
-                  {currentLayer.desc}
-                </p>
-
-                <div className="mt-3 flex flex-wrap gap-2.5">
-                  <Link
-                    href={currentLayer.ctaHref}
+            <div className="flex flex-col justify-center gap-4">
+              <div className="flex items-center gap-4 md:gap-5">
+                {pictureUrl && (
+                  <div
                     style={{
                       borderColor: "var(--hero-fg)",
-                      backgroundColor: "var(--hero-fg)",
-                      color: "var(--hero-inv)",
+                      boxShadow: "4px 4px 0 var(--hero-accent)",
                     }}
-                    className="inline-flex items-center justify-center border-[1.5px] px-4 py-2.5 font-mono text-xs font-bold tracking-[0.09em] uppercase transition-opacity duration-100 hover:opacity-85"
+                    className="bg-canvas relative h-28 w-24 shrink-0 overflow-hidden border-[1.5px] md:h-32 md:w-28"
                   >
-                    {currentLayer.ctaLabel}
-                  </Link>
-                  {resumeUrl && (
-                    <ResumeDownloadButton
-                      href={resumeUrl}
-                      className="inline-flex items-center justify-center border-[1.5px] border-current bg-transparent px-4 py-2.5 font-mono text-xs font-bold tracking-[0.09em] uppercase transition-opacity duration-100 hover:opacity-75"
-                    >
-                      <span>Resume [PDF]</span>
-                    </ResumeDownloadButton>
-                  )}
+                    <Image
+                      src={pictureUrl}
+                      alt={operatorName}
+                      fill
+                      priority
+                      className="object-cover object-top"
+                      sizes="112px"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-[#111c26]/85 px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-[0.08em] text-[#fff7db] uppercase">
+                      <span>{location ? location.split(",")[0] : "IN"}</span>
+                      <span>{currentLayer.hpa.replace(" hPa", "")}</span>
+                    </div>
+                  </div>
+                )}
+
+                <div
+                  key={`head-${currentLayer.id}`}
+                  className="animate-in slide-in-from-bottom-1 min-w-0 duration-100 ease-out"
+                >
+                  <p
+                    style={{ color: "var(--hero-accent)" }}
+                    className="mb-1.5 font-mono text-[10px] font-bold tracking-[0.12em] uppercase md:text-[11px]"
+                  >
+                    {operatorName} · {currentLayer.kicker.split("·")[0]?.trim()}
+                  </p>
+                  <h1 className="font-sans text-4xl leading-[0.86] font-black tracking-tighter uppercase sm:text-5xl lg:text-6xl">
+                    {currentLayer.titleLines[0]}
+                    <br />
+                    {currentLayer.titleLines[1]}
+                  </h1>
                 </div>
+              </div>
+
+              <p
+                key={`desc-${currentLayer.id}`}
+                className="animate-in slide-in-from-bottom-1 max-w-lg text-sm leading-snug font-semibold opacity-90 duration-100 ease-out md:text-base"
+              >
+                {currentLayer.desc}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <Link
+                  href={currentLayer.ctaHref}
+                  style={{
+                    borderColor: "var(--hero-fg)",
+                    backgroundColor: "var(--hero-fg)",
+                    color: "var(--hero-inv)",
+                  }}
+                  className="inline-flex items-center justify-center border-[1.5px] px-4 py-2.5 font-mono text-xs font-bold tracking-[0.09em] uppercase transition-opacity duration-100 hover:opacity-85"
+                >
+                  {currentLayer.ctaLabel}
+                </Link>
+                {resumeUrl && (
+                  <ResumeDownloadButton
+                    href={resumeUrl}
+                    className="inline-flex items-center justify-center border-[1.5px] border-current bg-transparent px-4 py-2.5 font-mono text-xs font-bold tracking-[0.09em] uppercase transition-opacity duration-100 hover:opacity-75"
+                  >
+                    <span>Resume [PDF]</span>
+                  </ResumeDownloadButton>
+                )}
               </div>
             </div>
           </div>

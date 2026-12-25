@@ -28,6 +28,8 @@ export function HeroSection({
     <LivingHero
       layers={layers}
       operatorName={profile?.name || "SURJYADIP SEN"}
+      location={profile?.location || "Chennai, India"}
+      pictureUrl={profile?.picture ?? null}
       resumeUrl={profile?.resume ?? null}
     />
   );
