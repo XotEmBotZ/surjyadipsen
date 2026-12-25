@@ -4,7 +4,48 @@ import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { reactComponents } from "./custom-components";
-import { codeToHtml } from "shiki";
+import {
+  createHighlighter,
+  type BundledLanguage,
+  type Highlighter,
+} from "shiki";
+
+const SHIKI_THEME = "min-light";
+let highlighterPromise: Promise<Highlighter> | null = null;
+
+function getHighlighter() {
+  if (!highlighterPromise) {
+    highlighterPromise = createHighlighter({
+      themes: [SHIKI_THEME],
+      langs: ["text"],
+    });
+  }
+  return highlighterPromise;
+}
+
+async function highlightCode(
+  content: string,
+  language?: string
+): Promise<string> {
+  const highlighter = await getHighlighter();
+  const lang = (language?.trim().toLowerCase() || "text") as BundledLanguage;
+
+  if (!highlighter.getLoadedLanguages().includes(lang)) {
+    try {
+      await highlighter.loadLanguage(lang);
+    } catch {
+      return highlighter.codeToHtml(content, {
+        lang: "text",
+        theme: SHIKI_THEME,
+      });
+    }
+  }
+
+  return highlighter.codeToHtml(content, {
+    lang,
+    theme: SHIKI_THEME,
+  });
+}
 import {
   Table,
   TableHeader,
@@ -179,20 +220,9 @@ const components = {
   }) => {
     let html: string | null = null;
     try {
-      html = await codeToHtml(content, {
-        lang: language || "text",
-        theme: "min-light",
-      });
+      html = await highlightCode(content, language);
     } catch {
-      // Fallback if language is not supported
-      try {
-        html = await codeToHtml(content, {
-          lang: "text",
-          theme: "min-light",
-        });
-      } catch {
-        // Render plain text through React if both highlighting attempts fail.
-      }
+      // Render plain text through React if highlighting fails.
     }
 
     // Strip background-color inline styles to ensure transparency
