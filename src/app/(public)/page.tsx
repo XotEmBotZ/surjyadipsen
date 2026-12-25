@@ -9,7 +9,6 @@ import {
   formatYear,
 } from "@/lib/date";
 import { ScrollIndicator } from "@/components/ScrollIndicator";
-import { Open_Sans } from "next/font/google";
 import Markdoc from "@markdoc/markdoc";
 import { MarkdocRenderer } from "@/components/markdoc-renderer";
 import { ContactForm } from "@/components/contact-form";
@@ -20,8 +19,6 @@ import {
 } from "@/components/posthog-trackers";
 import { JSONLD } from "@/components/json-ld";
 import { getProfilePageSchema } from "@/lib/seo";
-
-const openSans = Open_Sans({ style: "normal" });
 
 export default async function HomePage() {
   const reader = await getReader();
@@ -84,9 +81,7 @@ export default async function HomePage() {
 
         <div className="relative z-10 grid flex-1 grid-cols-1 gap-12 p-6 md:grid-cols-[3fr_2fr] md:p-12">
           <div className="flex flex-col overflow-hidden">
-            <h1
-              className={`${openSans.className} text-5xl leading-[0.85] font-black tracking-tighter uppercase lg:text-7xl xl:text-8xl`}
-            >
+            <h1 className="font-sans text-5xl leading-[0.85] font-black tracking-tighter uppercase lg:text-7xl xl:text-8xl">
               Simply
               <br />
               Engineered.
