@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { reactComponents } from "./custom-components";
+import { CopyCodeButton } from "./copy-code-button";
 import {
   createHighlighter,
   type BundledLanguage,
@@ -235,13 +236,12 @@ const components = {
           className
         )}
       >
-        {language && (
-          <div className="border-primary bg-surface-muted/20 flex items-center justify-between border-b-2 p-1">
-            <span className="font-technical-sm text-[10px] font-bold tracking-widest uppercase opacity-60">
-              SOURCE_CODE // {language.toUpperCase()}
-            </span>
-          </div>
-        )}
+        <div className="border-primary bg-surface-muted/20 flex items-center justify-between border-b-2 p-1">
+          <span className="font-technical-sm text-[10px] font-bold tracking-widest uppercase opacity-60">
+            SOURCE_CODE{language ? ` // ${language.toUpperCase()}` : ""}
+          </span>
+          <CopyCodeButton code={content} />
+        </div>
         <div
           className="font-mono-data overflow-x-auto p-2 text-xs leading-relaxed [&>pre]:bg-transparent [&>pre]:p-0"
           dangerouslySetInnerHTML={html === null ? undefined : { __html: html }}
