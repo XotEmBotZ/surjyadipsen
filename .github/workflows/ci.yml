@@ -17,4 +17,6 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run next typegen
       - run: bun run lint
+      - run: bunx prettier --check .
+      - run: bun test
       - run: bun run build
