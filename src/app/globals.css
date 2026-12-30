@@ -125,6 +125,7 @@
   color: var(--hero-fg);
 }
 
+[data-theme="dark"] .atmospheric-hero:not([data-sky]),
 .atmospheric-hero[data-sky="night"] {
   --hero-fg: #f3f4f2;
   --hero-inv: #0e1524;

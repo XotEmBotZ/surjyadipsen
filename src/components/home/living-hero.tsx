@@ -9,6 +9,7 @@ import {
 } from "@/components/home/atmospheric-layers";
 import { ResumeDownloadButton } from "@/components/posthog-trackers";
 import { ScrollIndicator } from "@/components/scroll-indicator";
+import { useSiteTheme, type SiteTheme } from "@/lib/site-theme";
 
 function syncCanvasSize(
   canvas: HTMLCanvasElement,
@@ -28,6 +29,7 @@ function syncCanvasSize(
 
 const DEFAULT_LAYER_INDEX = 2; // 05KM CLOUD (500 hPa)
 const LEE_WAVE_ROWS = 22;
+const START_HOUR = { light: 9.4, dark: 22.5 };
 
 export function LivingHero({
   layers,
@@ -43,7 +45,11 @@ export function LivingHero({
   resumeUrl?: string | null;
 }) {
   const [activeIdx, setActiveIdx] = useState(DEFAULT_LAYER_INDEX);
-  const [autoPlay, setAutoPlay] = useState(true);
+  const theme = useSiteTheme();
+  const [playbackOverrides, setPlaybackOverrides] = useState<
+    Partial<Record<SiteTheme, boolean>>
+  >({});
+  const autoPlay = playbackOverrides[theme] ?? theme === "light";
   const [reducedMotion, setReducedMotion] = useState(false);
 
   const sectionRef = useRef<HTMLElement>(null);
@@ -55,12 +61,16 @@ export function LivingHero({
   const autoPlayRef = useRef(true);
   const reducedMotionRef = useRef(false);
 
-  const hrRef = useRef(9.4);
+  const hrRef = useRef(START_HOUR.light);
   const targetMxRef = useRef(0.62);
   const targetMyRef = useRef(0.625);
   const smoothBandYRef = useRef(DEFAULT_LAYER_INDEX);
 
   const effectiveAutoPlay = autoPlay && !reducedMotion;
+
+  useEffect(() => {
+    hrRef.current = START_HOUR[theme];
+  }, [theme]);
 
   useEffect(() => {
     autoPlayRef.current = effectiveAutoPlay;
@@ -289,7 +299,12 @@ export function LivingHero({
           </span>
           <button
             type="button"
-            onClick={() => setAutoPlay((previous) => !previous)}
+            onClick={() =>
+              setPlaybackOverrides((previous) => ({
+                ...previous,
+                [theme]: !autoPlay,
+              }))
+            }
             disabled={reducedMotion}
             style={{ borderColor: "var(--hero-fg)" }}
             className="inline-flex cursor-pointer items-center gap-2 border px-2.5 py-1 font-mono text-[10px] tracking-[0.08em] uppercase transition-opacity duration-150 hover:opacity-78 disabled:cursor-not-allowed disabled:opacity-60"
