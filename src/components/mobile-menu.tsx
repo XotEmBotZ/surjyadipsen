@@ -22,12 +22,13 @@ export function MobileMenu({ details }: MobileMenuProps) {
         onClick={() => setIsOpen(!isOpen)}
         className="border-primary bg-canvas text-primary flex items-center justify-center border-2 p-2 transition-none"
         aria-label="Toggle menu"
+        aria-expanded={isOpen}
       >
         {isOpen ? <X size={20} /> : <Menu size={20} />}
       </button>
 
       {isOpen && (
-        <div className="bg-canvas border-primary animate-in slide-in-from-top fixed inset-0 top-[48px] z-50 flex flex-col border-t-2 p-6 duration-200 md:top-[72px]">
+        <div className="bg-canvas border-primary motion-safe:animate-in motion-safe:fade-in absolute inset-x-0 top-full z-50 flex h-[calc(100dvh-100%)] flex-col overflow-y-auto border-t-2 p-6 duration-200">
           <nav className="font-inter flex flex-col gap-4 text-lg font-bold tracking-tighter uppercase">
             <Link
               href="/projects"
