@@ -1,4 +1,5 @@
 import { Inter, Space_Grotesk } from "next/font/google";
+import { initializeSiteTheme } from "@/lib/site-theme-config";
 import "./globals.css";
 
 const inter = Inter({
@@ -21,8 +22,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${inter.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: initializeSiteTheme }} />
+      </head>
       <body className="font-body-md bg-canvas text-primary selection:bg-primary selection:text-canvas flex min-h-full flex-col">
         {children}
       </body>
