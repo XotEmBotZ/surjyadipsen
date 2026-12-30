@@ -1,10 +1,11 @@
 import { getReader } from "@/lib/reader";
+import { getImageDimensions } from "@/lib/image-size";
+import { notFound } from "next/navigation";
 import Image from "next/image";
 import Markdoc from "@markdoc/markdoc";
 import Link from "next/link";
-import { Container } from "@/components/layout-components";
 import { MarkdocRenderer } from "@/components/markdoc-renderer";
-import { format } from "date-fns";
+import { formatIsoDate } from "@/lib/date";
 import { markdocTags, markdocNodes } from "@/components/custom-components";
 import { JSONLD } from "@/components/json-ld";
 import {
@@ -77,21 +78,7 @@ export default async function Post({
   const settings = profile;
 
   if (!post) {
-    return (
-      <main className="grow">
-        <Container>
-          <h1 className="font-headline-xl text-headline-xl uppercase">
-            Entry Not Found
-          </h1>
-          <Link
-            href="/posts"
-            className="font-technical-sm text-technical-sm mt-8 inline-block uppercase hover:underline"
-          >
-            ← Return to Ledger
-          </Link>
-        </Container>
-      </main>
-    );
+    notFound();
   }
 
   const { node } = await post.content();
@@ -137,6 +124,10 @@ export default async function Post({
     .filter((p) => p.slug !== slug)
     .slice(0, 3);
 
+  const postImageDims = post.image
+    ? await getImageDimensions(post.image)
+    : null;
+
   return (
     <main className="mx-auto flex w-full grow flex-col items-center px-6 pb-32 md:max-w-9/10">
       <JSONLD data={[blogPostingSchema, breadcrumbSchema]} />
@@ -163,13 +154,11 @@ export default async function Post({
             <span>
               DATE:{" "}
               {post.publishedDate
-                ? format(new Date(post.publishedDate), "yyyy-MM-dd")
+                ? formatIsoDate(post.publishedDate)
                 : "----.--.--"}
             </span>
             {post.lastUpdatedDate && (
-              <span>
-                UPDATED: {format(new Date(post.lastUpdatedDate), "yyyy-MM-dd")}
-              </span>
+              <span>UPDATED: {formatIsoDate(post.lastUpdatedDate)}</span>
             )}
             <span>
               AUTHOR: {details?.name?.toUpperCase() || "SYSTEM ADMIN"}
@@ -187,9 +176,9 @@ export default async function Post({
               <Image
                 src={post.image}
                 alt=""
-                width={0}
-                height={0}
-                sizes="100vw"
+                width={postImageDims?.width ?? 1200}
+                height={postImageDims?.height ?? 675}
+                sizes="(max-width: 768px) 100vw, 75vw"
                 className="h-auto w-full"
               />
             </div>

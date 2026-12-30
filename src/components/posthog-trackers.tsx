@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import posthog from "posthog-js";
 import Link from "next/link";
 
@@ -11,10 +11,14 @@ export function PostHogPageView({
   event: string;
   properties?: Record<string, unknown>;
 }) {
+  const captured = useRef(false);
+
   useEffect(() => {
+    if (captured.current) return;
+
+    captured.current = true;
     posthog.capture(event, properties);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [event, properties]);
   return null;
 }
 

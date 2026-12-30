@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -44,6 +46,7 @@
 }
 
 :root {
+  color-scheme: light;
   --background: #fdf8f7;
   --foreground: #1c1b1b;
 
@@ -75,10 +78,67 @@
   --destructive: #e11d48;
   --error: #ba1a1a;
 
-  --font-inter: "Inter", sans-serif;
-  --font-space-grotesk: "Space Grotesk", monospace;
-
   --radius: 0px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background: #141c2a;
+  --foreground: #f0e9db;
+  --canvas: #141c2a;
+  --primary: #f0e9db;
+  --secondary: #b9b4ac;
+
+  --surface: #192231;
+  --surface-dim: #141c2a;
+  --surface-bright: #243045;
+  --surface-card: #1e293b;
+  --surface-muted: #2b384d;
+
+  --surface-container-lowest: #111824;
+  --surface-container-low: #192231;
+  --surface-container: #1e293b;
+  --surface-container-high: #243045;
+  --surface-container-highest: #2b384d;
+
+  --on-surface: #f0e9db;
+  --on-background: #f0e9db;
+  --on-primary: #141c2a;
+
+  --border-technical: #a29d97;
+  --border: #a29d97;
+  --outline: #a29d97;
+  --outline-variant: #637187;
+  --destructive: #ff858d;
+  --error: #ffaaa6;
+}
+
+.atmospheric-hero {
+  --hero-fg: #111c26;
+  --hero-inv: #f2f3f0;
+  --hero-card-bg: rgb(255 247 219 / 72%);
+  --hero-accent: #e84c22;
+  --hero-active-text: #111c26;
+
+  background-color: #fff7db;
+  color: var(--hero-fg);
+}
+
+[data-theme="dark"] .atmospheric-hero:not([data-sky]),
+.atmospheric-hero[data-sky="night"] {
+  --hero-fg: #f3f4f2;
+  --hero-inv: #0e1524;
+  --hero-card-bg: rgb(14 21 36 / 62%);
+  --hero-accent: #f5a623;
+  --hero-active-text: #0e1524;
+
+  background-color: #131d32;
+}
+
+[data-theme="dark"] .shiki,
+[data-theme="dark"] .shiki span {
+  color: var(--shiki-dark) !important;
 }
 
 @layer base {
@@ -87,7 +147,7 @@
   }
 
   body {
-    @apply bg-canvas text-primary selection:text-canvas antialiased selection:bg-black;
+    @apply bg-canvas text-primary selection:text-canvas selection:bg-primary antialiased;
     font-family: var(--font-inter);
     min-height: 100vh;
     display: flex;
@@ -98,14 +158,15 @@
   body::before {
     content: "";
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E");
+    inset: 0;
+    background-image: url("/noise.png");
+    background-repeat: repeat;
     pointer-events: none;
     z-index: 9999;
-    mix-blend-mode: multiply;
+  }
+
+  [data-theme="dark"] body::before {
+    opacity: 0.32;
   }
 
   h1,

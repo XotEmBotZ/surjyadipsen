@@ -1,58 +1,85 @@
-import { MetadataRoute } from "next";
+import type { MetadataRoute } from "next";
 import { getReader } from "@/lib/reader";
+import { getSiteUrl } from "@/lib/seo";
+
+function parseContentDate(value?: string | null) {
+  if (!value) return undefined;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? new Date(timestamp) : undefined;
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const reader = await getReader();
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const baseUrl = getSiteUrl();
 
-  const posts = (await reader.collections.posts.all().catch(() => [])) || [];
-  const projects =
-    (await reader.collections.projects.all().catch(() => [])) || [];
+  const [posts, projects, profile] = await Promise.all([
+    reader.collections.posts.all().catch(() => []),
+    reader.collections.projects.all().catch(() => []),
+    reader.singletons.profile.read().catch(() => null),
+  ]);
 
-  const postUrls: MetadataRoute.Sitemap = posts.map((post) => ({
+  const postUrls = posts.map((post) => ({
     url: `${baseUrl}/posts/${post.slug}`,
-    lastModified: post.entry.lastUpdatedDate
-      ? new Date(post.entry.lastUpdatedDate)
-      : post.entry.publishedDate
-        ? new Date(post.entry.publishedDate)
-        : new Date(),
-    changeFrequency: "weekly",
+    lastModified:
+      parseContentDate(post.entry.lastUpdatedDate) ??
+      parseContentDate(post.entry.publishedDate),
+    changeFrequency: "weekly" as const,
     priority: 0.8,
   }));
 
-  const projectUrls: MetadataRoute.Sitemap = projects.map((project) => ({
+  const projectUrls = projects.map((project) => ({
     url: `${baseUrl}/projects/${project.slug}`,
-    lastModified: project.entry.lastUpdatedDate
-      ? new Date(project.entry.lastUpdatedDate)
-      : project.entry.dateRange.end
-        ? new Date(project.entry.dateRange.end)
-        : project.entry.dateRange.start
-          ? new Date(project.entry.dateRange.start)
-          : new Date(),
-    changeFrequency: "monthly",
+    lastModified:
+      parseContentDate(project.entry.lastUpdatedDate) ??
+      parseContentDate(project.entry.dateRange.end) ??
+      parseContentDate(project.entry.dateRange.start),
+    changeFrequency: "monthly" as const,
     priority: 0.8,
   }));
+
+  const contentUrls = [...postUrls, ...projectUrls];
+  let latestContentDate = parseContentDate(profile?.dateModified);
+  for (const { lastModified } of contentUrls) {
+    if (
+      lastModified &&
+      (!latestContentDate || lastModified > latestContentDate)
+    ) {
+      latestContentDate = lastModified;
+    }
+  }
 
   const staticUrls: MetadataRoute.Sitemap = [
     {
       url: baseUrl,
-      lastModified: new Date(),
+      lastModified: latestContentDate,
       changeFrequency: "yearly",
       priority: 1,
     },
     {
       url: `${baseUrl}/posts`,
-      lastModified: new Date(),
+      lastModified: latestContentDate,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: `${baseUrl}/projects`,
-      lastModified: new Date(),
+      lastModified: latestContentDate,
       changeFrequency: "monthly",
       priority: 0.9,
     },
+    {
+      url: `${baseUrl}/testimonials`,
+      lastModified: latestContentDate,
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
   ];
 
-  return [...staticUrls, ...postUrls, ...projectUrls];
+  return [
+    ...staticUrls,
+    ...contentUrls.map((entry) => ({
+      ...entry,
+      lastModified: entry.lastModified ?? new Date(),
+    })),
+  ];
 }

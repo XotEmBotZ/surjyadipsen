@@ -1,4 +1,10 @@
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
+).replace(/\/$/, "");
+
+export function getSiteUrl() {
+  return SITE_URL;
+}
 
 /**
  * Ensures a path is an absolute URL using the configured SITE_URL.
@@ -6,9 +12,8 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 export function getAbsoluteUrl(path?: string | null) {
   if (!path) return undefined;
   if (path.startsWith("http")) return path;
-  const baseUrl = SITE_URL.replace(/\/$/, "");
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  return `${baseUrl}${normalizedPath}`;
+  return `${SITE_URL}${normalizedPath}`;
 }
 
 /**

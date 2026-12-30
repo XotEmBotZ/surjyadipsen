@@ -1,6 +1,6 @@
 import { getReader } from "@/lib/reader";
 import { Container, Section } from "@/components/layout-components";
-import { format } from "date-fns";
+import { formatLogTimestamp, formatYear } from "@/lib/date";
 import Link from "next/link";
 import { getBreadcrumbSchema } from "@/lib/seo";
 import { JSONLD } from "@/components/json-ld";
@@ -60,7 +60,7 @@ export default async function TestimonialsPage() {
         <Section className="gap-gutter grid grid-cols-1 md:grid-cols-2">
           {testimonials.map((t, i) => (
             <article
-              key={i}
+              key={t.slug}
               className="border-primary bg-surface-card group relative flex flex-col gap-6 overflow-hidden border-2 p-5 md:p-8"
             >
               <div className="border-primary bg-canvas font-mono-data absolute top-4 right-4 rotate-12 border-2 px-2 py-1 text-[10px] font-bold uppercase opacity-80 transition-transform group-hover:rotate-0 md:px-3 md:text-xs">
@@ -71,17 +71,14 @@ export default async function TestimonialsPage() {
                 <span className="font-mono-data text-secondary text-[10px] uppercase md:text-xs">
                   ID: FN-LOG-
                   {t.entry.publishedDate
-                    ? format(new Date(t.entry.publishedDate), "yyyy")
+                    ? formatYear(t.entry.publishedDate)
                     : "2024"}
                   -{(i + 1).toString().padStart(3, "0")}
                 </span>
                 <span className="font-mono-data text-secondary text-[10px] uppercase md:text-xs">
                   STAMP:{" "}
                   {t.entry.publishedDate
-                    ? format(
-                        new Date(t.entry.publishedDate),
-                        "yyyy.MM.dd.HHmm.OOO"
-                      )
+                    ? formatLogTimestamp(t.entry.publishedDate)
                     : "2024.03.14.1200.UTC"}
                 </span>
               </div>

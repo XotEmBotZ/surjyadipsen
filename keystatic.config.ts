@@ -134,7 +134,7 @@ export default config({
             { label: "Hardware", value: "hardware" },
             { label: "Software", value: "software" },
             { label: "Neural", value: "neural" },
-            { label: "Architecture", value: "Architecture" },
+            { label: "Architecture", value: "architecture" },
             { label: "Research", value: "research" },
           ],
           defaultValue: "software",

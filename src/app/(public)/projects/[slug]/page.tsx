@@ -1,10 +1,11 @@
 import { getReader } from "@/lib/reader";
+import { getImageDimensions } from "@/lib/image-size";
+import { notFound } from "next/navigation";
 import Markdoc from "@markdoc/markdoc";
 import Link from "next/link";
 import Image from "next/image";
-import { Container } from "@/components/layout-components";
 import { MarkdocRenderer } from "@/components/markdoc-renderer";
-import { format } from "date-fns";
+import { formatDotDate } from "@/lib/date";
 import { markdocTags, markdocNodes } from "@/components/custom-components";
 import { JSONLD } from "@/components/json-ld";
 import {
@@ -80,21 +81,7 @@ export default async function Project({
   const settings = profile;
 
   if (!project) {
-    return (
-      <main className="grow">
-        <Container>
-          <h1 className="font-headline-xl text-headline-xl uppercase">
-            Project Not Found
-          </h1>
-          <Link
-            href="/projects"
-            className="font-technical-sm text-technical-sm mt-8 inline-block uppercase hover:underline"
-          >
-            ← Return to Archive
-          </Link>
-        </Container>
-      </main>
-    );
+    notFound();
   }
 
   // Handle Markdoc content from description field
@@ -145,12 +132,18 @@ export default async function Project({
     .slice(0, 2);
 
   const dateStr = project.dateRange?.start
-    ? format(new Date(project.dateRange.start), "yyyy.MM.dd")
+    ? formatDotDate(project.dateRange.start)
     : "2024.10.12";
 
   const updatedDateStr = project.lastUpdatedDate
-    ? format(new Date(project.lastUpdatedDate), "yyyy.MM.dd")
+    ? formatDotDate(project.lastUpdatedDate)
     : null;
+
+  const projectImageDims = project.images?.length
+    ? await Promise.all(
+        project.images.map((img) => getImageDimensions(img as string))
+      )
+    : [];
 
   return (
     <main className="mx-auto flex w-full grow flex-col items-center pb-32 md:max-w-9/10">
@@ -232,9 +225,9 @@ export default async function Project({
                         <Image
                           src={img as string}
                           alt=""
-                          width={0}
-                          height={0}
-                          sizes="(max-width: 768px) 50vw, 33vw"
+                          width={projectImageDims[i]?.width ?? 1200}
+                          height={projectImageDims[i]?.height ?? 675}
+                          sizes="(max-width: 768px) 50vw, 20vw"
                           className="h-auto w-full"
                         />
                       </div>
@@ -300,9 +293,9 @@ export default async function Project({
                     <Image
                       src={project.images[0] as string}
                       alt={project.name}
-                      width={0}
-                      height={0}
-                      sizes="100vw"
+                      width={projectImageDims[0]?.width ?? 1200}
+                      height={projectImageDims[0]?.height ?? 675}
+                      sizes="(max-width: 768px) 100vw, 75vw"
                       className="h-auto w-full"
                     />
                   ) : (
@@ -340,9 +333,9 @@ export default async function Project({
               <span className="text-2xl font-black">#</span> RELATED OPERATIONS
             </h3>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              {relatedProjects.map((p, i) => (
+              {relatedProjects.map((p) => (
                 <div
-                  key={i}
+                  key={p.slug}
                   className="border-primary bg-surface-card border-2 p-4 md:p-6"
                 >
                   <div className="font-mono-data text-secondary mb-4 text-[10px] uppercase md:text-xs">

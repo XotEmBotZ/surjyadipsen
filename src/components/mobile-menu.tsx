@@ -22,19 +22,20 @@ export function MobileMenu({ details }: MobileMenuProps) {
         onClick={() => setIsOpen(!isOpen)}
         className="border-primary bg-canvas text-primary flex items-center justify-center border-2 p-2 transition-none"
         aria-label="Toggle menu"
+        aria-expanded={isOpen}
       >
         {isOpen ? <X size={20} /> : <Menu size={20} />}
       </button>
 
       {isOpen && (
-        <div className="bg-canvas border-primary animate-in slide-in-from-top fixed inset-0 top-[48px] z-50 flex flex-col border-t-2 p-6 duration-200 md:top-[72px]">
+        <div className="bg-canvas border-primary motion-safe:animate-in motion-safe:fade-in absolute inset-x-0 top-full z-50 flex h-[calc(100dvh-100%)] flex-col overflow-y-auto border-t-2 p-6 duration-200">
           <nav className="font-inter flex flex-col gap-4 text-lg font-bold tracking-tighter uppercase">
             <Link
               href="/projects"
               onClick={closeMenu}
               className="border-primary hover:bg-primary hover:text-canvas border-2 px-4 py-3 transition-none"
             >
-              PROJECT
+              PORTFOLIO
             </Link>
             <Link
               href="/posts"
@@ -52,15 +53,17 @@ export function MobileMenu({ details }: MobileMenuProps) {
             </Link>
           </nav>
 
-          <div className="mt-auto pb-12">
-            <a
-              href={`mailto:${details?.email}`}
-              onClick={closeMenu}
-              className="border-primary bg-primary text-canvas font-inter hover:bg-canvas hover:text-primary block w-full border-2 py-4 text-center text-xl font-bold tracking-tighter uppercase transition-none"
-            >
-              CONTACT
-            </a>
-          </div>
+          {details?.email && (
+            <div className="mt-auto pb-12">
+              <a
+                href={`mailto:${details.email}`}
+                onClick={closeMenu}
+                className="border-primary bg-primary text-canvas font-inter hover:bg-canvas hover:text-primary block w-full border-2 py-4 text-center text-xl font-bold tracking-tighter uppercase transition-none"
+              >
+                CONTACT
+              </a>
+            </div>
+          )}
         </div>
       )}
     </div>

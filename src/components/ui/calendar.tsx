@@ -91,7 +91,7 @@ function Calendar({
             : "flex items-center gap-1 rounded-none text-sm [&>svg]:size-3.5 [&>svg]:text-foreground",
           defaultClassNames.caption_label
         ),
-        table: "w-full border-collapse",
+        month_grid: "w-full border-collapse",
         weekdays: cn("flex", defaultClassNames.weekdays),
         weekday: cn(
           "flex-1 rounded-none text-[0.8rem] font-bold uppercase tracking-tight text-foreground select-none",

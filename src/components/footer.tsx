@@ -1,10 +1,8 @@
-import { getReader } from "@/lib/reader";
+import { getProfile } from "@/lib/reader";
 import Link from "next/link";
 
 export default async function Footer() {
-  const reader = await getReader();
-  const profile = await reader.singletons.profile.read().catch(() => null);
-  const settings = profile;
+  const profile = await getProfile();
 
   return (
     <footer className="bg-canvas border-primary relative z-10 mx-auto mt-auto flex w-full flex-col items-center justify-between gap-8 rounded-none border-t-2 px-6 py-12 pb-32 md:flex-row md:gap-4 md:py-8 md:pb-8">
@@ -12,12 +10,12 @@ export default async function Footer() {
         href="/"
         className="text-primary text-xl font-black tracking-tighter uppercase"
       >
-        {settings?.siteName || "FIELD NOTES"}
+        {profile?.siteName || "FIELD NOTES"}
       </Link>
       <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
-        {settings?.socialLinks?.map((link, i) => (
+        {profile?.socialLinks?.map((link) => (
           <a
-            key={i}
+            key={`${link.platform}-${link.url}`}
             className="font-inter text-primary hover:bg-primary hover:text-canvas px-2 py-1 text-xs font-bold tracking-widest uppercase no-underline transition-none"
             href={link.url || undefined}
           >
@@ -27,8 +25,8 @@ export default async function Footer() {
       </div>
       <div className="flex flex-col items-center gap-1 md:items-end">
         <span className="font-inter text-secondary text-center text-[10px] font-bold tracking-[0.2em] uppercase md:text-right">
-          {settings?.copyright ||
-            `© ${settings?.siteName?.toUpperCase() || "FIELD NOTES"} TECHNICAL LEDGER. ALL RIGHTS RESERVED.`}
+          {profile?.copyright ||
+            `© ${profile?.siteName?.toUpperCase() || "FIELD NOTES"} TECHNICAL LEDGER. ALL RIGHTS RESERVED.`}
         </span>
       </div>
     </footer>

@@ -4,7 +4,50 @@ import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { reactComponents } from "./custom-components";
-import { codeToHtml } from "shiki";
+import { CopyCodeButton } from "./copy-code-button";
+import { getImageDimensions } from "@/lib/image-size";
+import {
+  createHighlighter,
+  type BundledLanguage,
+  type Highlighter,
+} from "shiki";
+
+const SHIKI_THEMES = { light: "min-light", dark: "min-dark" } as const;
+let highlighterPromise: Promise<Highlighter> | null = null;
+
+function getHighlighter() {
+  if (!highlighterPromise) {
+    highlighterPromise = createHighlighter({
+      themes: Object.values(SHIKI_THEMES),
+      langs: ["text"],
+    });
+  }
+  return highlighterPromise;
+}
+
+async function highlightCode(
+  content: string,
+  language?: string
+): Promise<string> {
+  const highlighter = await getHighlighter();
+  const lang = (language?.trim().toLowerCase() || "text") as BundledLanguage;
+
+  if (!highlighter.getLoadedLanguages().includes(lang)) {
+    try {
+      await highlighter.loadLanguage(lang);
+    } catch {
+      return highlighter.codeToHtml(content, {
+        lang: "text",
+        themes: SHIKI_THEMES,
+      });
+    }
+  }
+
+  return highlighter.codeToHtml(content, {
+    lang,
+    themes: SHIKI_THEMES,
+  });
+}
 import {
   Table,
   TableHeader,
@@ -139,7 +182,7 @@ const components = {
       {children}
     </Link>
   ),
-  Image: ({
+  Image: async ({
     src,
     alt,
     title,
@@ -149,25 +192,28 @@ const components = {
     alt: string;
     title?: string;
     className?: string;
-  }) => (
-    <figure className={cn("my-8", className)}>
-      <div className="border-primary bg-surface-muted overflow-hidden border-2 p-2">
-        <Image
-          src={src}
-          alt={alt}
-          width={0}
-          height={0}
-          sizes="100vw"
-          className="h-auto w-full"
-        />
-      </div>
-      {(alt || title) && (
-        <figcaption className="font-technical-sm mt-3 text-center text-[10px] tracking-tighter uppercase opacity-60">
-          PLATE: {title || alt}
-        </figcaption>
-      )}
-    </figure>
-  ),
+  }) => {
+    const dims = await getImageDimensions(src);
+    return (
+      <figure className={cn("my-8", className)}>
+        <div className="border-primary bg-surface-muted overflow-hidden border-2 p-2">
+          <Image
+            src={src}
+            alt={alt}
+            width={dims.width}
+            height={dims.height}
+            sizes="(max-width: 768px) 100vw, 75vw"
+            className="h-auto w-full"
+          />
+        </div>
+        {(alt || title) && (
+          <figcaption className="font-technical-sm mt-3 text-center text-[10px] tracking-tighter uppercase opacity-60">
+            PLATE: {title || alt}
+          </figcaption>
+        )}
+      </figure>
+    );
+  },
   Fence: async ({
     content,
     language,
@@ -177,26 +223,15 @@ const components = {
     language?: string;
     className?: string;
   }) => {
-    let html = "";
+    let html: string | null = null;
     try {
-      html = await codeToHtml(content, {
-        lang: language || "text",
-        theme: "min-light",
-      });
+      html = await highlightCode(content, language);
     } catch {
-      // Fallback if language is not supported
-      try {
-        html = await codeToHtml(content, {
-          lang: "text",
-          theme: "min-light",
-        });
-      } catch {
-        html = `<pre><code>${content}</code></pre>`;
-      }
+      // Render plain text through React if highlighting fails.
     }
 
     // Strip background-color inline styles to ensure transparency
-    html = html.replace(/background-color:\s*[^;]+;?/gi, "");
+    html = html?.replace(/background-color:\s*[^;]+;?/gi, "") ?? null;
 
     return (
       <div
@@ -205,17 +240,22 @@ const components = {
           className
         )}
       >
-        {language && (
-          <div className="border-primary bg-surface-muted/20 flex items-center justify-between border-b-2 p-1">
-            <span className="font-technical-sm text-[10px] font-bold tracking-widest uppercase opacity-60">
-              SOURCE_CODE // {language.toUpperCase()}
-            </span>
-          </div>
-        )}
+        <div className="border-primary bg-surface-muted/20 flex items-center justify-between border-b-2 p-1">
+          <span className="font-technical-sm text-[10px] font-bold tracking-widest uppercase opacity-60">
+            SOURCE_CODE{language ? ` // ${language.toUpperCase()}` : ""}
+          </span>
+          <CopyCodeButton code={content} />
+        </div>
         <div
           className="font-mono-data overflow-x-auto p-2 text-xs leading-relaxed [&>pre]:bg-transparent [&>pre]:p-0"
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
+          dangerouslySetInnerHTML={html === null ? undefined : { __html: html }}
+        >
+          {html === null ? (
+            <pre>
+              <code>{content}</code>
+            </pre>
+          ) : null}
+        </div>
       </div>
     );
   },

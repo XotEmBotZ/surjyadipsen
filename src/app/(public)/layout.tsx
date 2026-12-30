@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import "../globals.css";
 import { getReader } from "@/lib/reader";
-import NavBar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import { getSiteUrl } from "@/lib/seo";
+import NavBar from "@/components/navbar";
+import Footer from "@/components/footer";
 
 export async function generateMetadata(): Promise<Metadata> {
   const reader = await getReader();
-  const profile = await reader.singletons.profile.read();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const profile = await reader.singletons.profile.read().catch(() => null);
+  const siteUrl = getSiteUrl();
 
   const title = profile?.siteName || "Portfolio";
   const description = profile?.description || "My professional portfolio";
@@ -20,6 +20,11 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${title}`,
     },
     description,
+    alternates: {
+      types: {
+        "application/rss+xml": "/rss.xml",
+      },
+    },
     openGraph: {
       title: {
         default: title,
@@ -44,7 +49,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function RootLayout({
+export default async function PublicLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
