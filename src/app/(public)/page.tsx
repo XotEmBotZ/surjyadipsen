@@ -43,11 +43,7 @@ export default async function HomePage() {
       {profileSchema && (
         <JSONLD data={profileSchema as Record<string, unknown>} />
       )}
-      <HeroSection
-        profile={profile}
-        latestPosts={posts.slice(0, 5)}
-        projects={projects}
-      />
+      <HeroSection profile={profile} projects={projects} />
       <div className="mx-auto flex w-full flex-col gap-0 md:max-w-7xl md:gap-24 md:px-6 md:py-24">
         <LedgerSection profile={profile} experiences={experiences} />
         <EndorsementsSection testimonials={testimonials} />

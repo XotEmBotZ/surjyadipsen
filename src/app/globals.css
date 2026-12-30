@@ -78,6 +78,27 @@
   --radius: 0px;
 }
 
+.atmospheric-hero {
+  --hero-fg: #111c26;
+  --hero-inv: #f2f3f0;
+  --hero-card-bg: rgb(255 247 219 / 72%);
+  --hero-accent: #e84c22;
+  --hero-active-text: #111c26;
+
+  background-color: #fff7db;
+  color: var(--hero-fg);
+}
+
+.atmospheric-hero[data-sky="night"] {
+  --hero-fg: #f3f4f2;
+  --hero-inv: #0e1524;
+  --hero-card-bg: rgb(14 21 36 / 62%);
+  --hero-accent: #f5a623;
+  --hero-active-text: #0e1524;
+
+  background-color: #131d32;
+}
+
 @layer base {
   * {
     @apply border-primary outline-none;

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   interpolateSky,
   type AtmosphericLayer,
@@ -24,23 +24,6 @@ function syncCanvasSize(
     canvas.height = targetH;
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-
-function createCorrNoise() {
-  return Array.from({ length: 24 * 12 }, (_, i) => {
-    const x = Math.sin(i * 12.9898) * 43758.5453;
-    return x - Math.floor(x) - 0.5;
-  });
-}
-
-function createMeshPoints() {
-  const pts: Array<{ x: number; y: number }> = [];
-  for (let r = 0; r < 4; r++) {
-    for (let col = 0; col < 7; col++) {
-      pts.push({ x: (col + 0.5) / 7, y: (r + 0.5) / 4 });
-    }
-  }
-  return pts;
 }
 
 const DEFAULT_LAYER_INDEX = 2; // 05KM CLOUD (500 hPa)
@@ -65,19 +48,14 @@ export function LivingHero({
 
   const sectionRef = useRef<HTMLElement>(null);
   const bgCanvasRef = useRef<HTMLCanvasElement>(null);
-  const modelCanvasRef = useRef<HTMLCanvasElement>(null);
   const altPointerRef = useRef<HTMLDivElement>(null);
   const clockTextRef = useRef<HTMLSpanElement>(null);
-  const footRightRef = useRef<HTMLSpanElement>(null);
 
   const activeIdxRef = useRef(DEFAULT_LAYER_INDEX);
-  const activeModelRef = useRef<number>(
-    layers[DEFAULT_LAYER_INDEX]?.modelIndex ?? 2
-  );
   const autoPlayRef = useRef(true);
   const reducedMotionRef = useRef(false);
 
-  const hrRef = useRef(9.4); // Start in crisp warm-paper daylight
+  const hrRef = useRef(9.4);
   const targetMxRef = useRef(0.62);
   const targetMyRef = useRef(0.625);
   const smoothBandYRef = useRef(DEFAULT_LAYER_INDEX);
@@ -86,19 +64,7 @@ export function LivingHero({
 
   useEffect(() => {
     autoPlayRef.current = effectiveAutoPlay;
-    if (footRightRef.current) {
-      footRightRef.current.textContent = reducedMotion
-        ? "SKY CYCLE: REDUCED MOTION"
-        : autoPlay
-          ? "SKY CYCLE: AUTO"
-          : "SKY CYCLE: PAUSED";
-    }
-  }, [autoPlay, effectiveAutoPlay, reducedMotion]);
-
-  useEffect(() => {
-    activeIdxRef.current = activeIdx;
-    activeModelRef.current = layers[activeIdx]?.modelIndex ?? 2;
-  }, [activeIdx, layers]);
+  }, [effectiveAutoPlay]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -114,7 +80,6 @@ export function LivingHero({
   const switchToLayer = (nextIdx: number) => {
     if (nextIdx === activeIdxRef.current || !layers[nextIdx]) return;
     activeIdxRef.current = nextIdx;
-    activeModelRef.current = layers[nextIdx].modelIndex;
     setActiveIdx(nextIdx);
   };
 
@@ -132,7 +97,7 @@ export function LivingHero({
     }
 
     const target = e.target as HTMLElement | null;
-    if (target?.closest("[data-layer-spine]")) return;
+    if (target?.closest("button, a")) return;
 
     // Zero-delay switch across all 4 vertical bands
     const nextIdx = Math.min(
@@ -144,209 +109,20 @@ export function LivingHero({
 
   useEffect(() => {
     const bgCanvas = bgCanvasRef.current;
-    const modelCanvas = modelCanvasRef.current;
-    const bgCtx = bgCanvas?.getContext("2d") ?? null;
-    const modelCtx = modelCanvas?.getContext("2d") ?? null;
-    if (!bgCanvas || !modelCanvas || !bgCtx || !modelCtx) return;
+    const section = sectionRef.current;
+    const bgCtx = bgCanvas?.getContext("2d");
+    if (!section || !bgCanvas || !bgCtx) return;
 
-    let bgW = bgCanvas.clientWidth || 1200;
-    let bgH = bgCanvas.clientHeight || 720;
-    let mcW = modelCanvas.clientWidth || 360;
-    let mcH = modelCanvas.clientHeight || 200;
+    let bgW = bgCanvas.clientWidth;
+    let bgH = bgCanvas.clientHeight;
     syncCanvasSize(bgCanvas, bgCtx, bgW, bgH);
-    syncCanvasSize(modelCanvas, modelCtx, mcW, mcH);
 
-    const ro = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const { width, height } = entry.contentRect;
-        if (entry.target === bgCanvas) {
-          bgW = width || 1200;
-          bgH = height || 720;
-          syncCanvasSize(bgCanvas, bgCtx, bgW, bgH);
-        } else if (entry.target === modelCanvas) {
-          mcW = width || 360;
-          mcH = height || 200;
-          syncCanvasSize(modelCanvas, modelCtx, mcW, mcH);
-        }
-      }
+    const ro = new ResizeObserver(([entry]) => {
+      bgW = entry.contentRect.width;
+      bgH = entry.contentRect.height;
+      syncCanvasSize(bgCanvas, bgCtx, bgW, bgH);
     });
     ro.observe(bgCanvas);
-    ro.observe(modelCanvas);
-
-    const corrNoise = createCorrNoise();
-    const meshPts = createMeshPoints();
-    const imuHist = Array.from(
-      { length: 84 },
-      () => 663 + (Math.random() - 0.5) * 160
-    );
-    let imuSmooth = 663;
-
-    const drawModel = (
-      ctx: CanvasRenderingContext2D,
-      w: number,
-      h: number,
-      now: number,
-      dark: boolean,
-      advanceImu: boolean
-    ) => {
-      const fg = dark ? "#f3f4f2" : "#111111";
-      const faint = dark ? "rgba(243,244,242,0.16)" : "rgba(17,17,17,0.14)";
-      const accent = dark ? "#f5a623" : "#e84c22";
-      const t = now * 0.001;
-      ctx.clearRect(0, 0, w, h);
-
-      const modelIdx = activeModelRef.current;
-
-      if (modelIdx === 0) {
-        const focus = Math.floor(t * 1.15) % meshPts.length;
-        ctx.beginPath();
-        ctx.strokeStyle = faint;
-        ctx.lineWidth = 0.9;
-        for (let i = 0; i < meshPts.length; i++) {
-          for (let j = i + 1; j < meshPts.length; j++) {
-            if (i === focus || j === focus) continue;
-            const d = Math.hypot(
-              meshPts[i].x - meshPts[j].x,
-              meshPts[i].y - meshPts[j].y
-            );
-            if (d < 0.34) {
-              ctx.moveTo(meshPts[i].x * w, meshPts[i].y * h);
-              ctx.lineTo(meshPts[j].x * w, meshPts[j].y * h);
-            }
-          }
-        }
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.strokeStyle = fg;
-        ctx.lineWidth = 1.5;
-        for (let j = 0; j < meshPts.length; j++) {
-          if (j === focus) continue;
-          const d = Math.hypot(
-            meshPts[focus].x - meshPts[j].x,
-            meshPts[focus].y - meshPts[j].y
-          );
-          if (d < 0.34) {
-            ctx.moveTo(meshPts[focus].x * w, meshPts[focus].y * h);
-            ctx.lineTo(meshPts[j].x * w, meshPts[j].y * h);
-          }
-        }
-        ctx.stroke();
-
-        meshPts.forEach((p, i) => {
-          ctx.fillStyle = i === focus ? accent : fg;
-          ctx.beginPath();
-          ctx.arc(p.x * w, p.y * h, i === focus ? 4.2 : 2.1, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      } else if (modelIdx === 1) {
-        const step = (Math.sin(t * 0.65) + 1) / 2;
-        const noise = Math.pow(1 - step, 1.5);
-        const cols = 24;
-        const rows = 12;
-        const cw = w / cols;
-        const ch = h / rows;
-        for (let r = 0; r < rows; r++) {
-          for (let col = 0; col < cols; col++) {
-            const nx = col / cols;
-            const ny = r / rows;
-            const base =
-              Math.exp(-((nx - 0.35) ** 2 + (ny - 0.5) ** 2) * 12) * 0.85 +
-              Math.exp(-((nx - 0.72) ** 2 + (ny - 0.45) ** 2) * 16) * 0.7;
-            const n =
-              corrNoise[(r * cols + col) % corrNoise.length] * noise * 0.65;
-            const v = Math.max(0, Math.min(1, base + n));
-            ctx.fillStyle = dark
-              ? `rgba(243,244,242,${v * 0.7})`
-              : `rgba(17,28,38,${v * 0.72})`;
-            ctx.fillRect(col * cw, r * ch, cw + 0.5, ch + 0.5);
-          }
-        }
-      } else if (modelIdx === 2) {
-        const nodes = [
-          { id: "WEB", x: 0.14, y: 0.5 },
-          { id: "TRAEFIK", x: 0.42, y: 0.5 },
-          { id: "TS", x: 0.68, y: 0.5 },
-          { id: "PI", x: 0.88, y: 0.28 },
-          { id: "DB", x: 0.88, y: 0.72 },
-        ];
-        const edges: Array<[number, number]> = [
-          [0, 1],
-          [1, 2],
-          [2, 3],
-          [2, 4],
-        ];
-        ctx.beginPath();
-        ctx.strokeStyle = faint;
-        ctx.lineWidth = 1.4;
-        edges.forEach(([a, b]) => {
-          ctx.moveTo(nodes[a].x * w, nodes[a].y * h);
-          ctx.lineTo(nodes[b].x * w, nodes[b].y * h);
-        });
-        ctx.stroke();
-
-        ctx.fillStyle = accent;
-        edges.forEach(([a, b], i) => {
-          const na = nodes[a];
-          const nb = nodes[b];
-          const u = (t * 0.45 + i * 0.25) % 1;
-          ctx.beginPath();
-          ctx.arc(
-            (na.x + (nb.x - na.x) * u) * w,
-            (na.y + (nb.y - na.y) * u) * h,
-            3.2,
-            0,
-            Math.PI * 2
-          );
-          ctx.fill();
-        });
-
-        ctx.font = "700 8.5px ui-monospace, monospace";
-        ctx.textAlign = "center";
-        nodes.forEach((n) => {
-          ctx.fillStyle = dark ? "#121a28" : "#fff7db";
-          ctx.strokeStyle = fg;
-          ctx.lineWidth = 1.2;
-          ctx.fillRect(n.x * w - 24, n.y * h - 10, 48, 20);
-          ctx.strokeRect(n.x * w - 24, n.y * h - 10, 48, 20);
-          ctx.fillStyle = fg;
-          ctx.fillText(n.id, n.x * w, n.y * h + 3);
-        });
-        ctx.textAlign = "left";
-      } else {
-        if (advanceImu) {
-          const target =
-            Math.random() < 0.03
-              ? 1096 + Math.random() * 680
-              : 663 + (Math.random() - 0.5) * 190;
-          imuSmooth += (target - imuSmooth) * 0.28;
-          imuHist.push(imuSmooth);
-          imuHist.shift();
-        }
-        const mapY = (us: number) => h - 12 - ((us - 300) / 2200) * (h - 28);
-        const p99Y = mapY(1096);
-        ctx.strokeStyle = accent;
-        ctx.globalAlpha = 0.7;
-        ctx.setLineDash([3, 3]);
-        ctx.beginPath();
-        ctx.moveTo(0, p99Y);
-        ctx.lineTo(w, p99Y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.globalAlpha = 1;
-
-        ctx.strokeStyle = fg;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        imuHist.forEach((us, i) => {
-          const x = (i / (imuHist.length - 1)) * w;
-          const y = mapY(us);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
-      }
-    };
 
     let rafId = 0;
     let lastTs = performance.now();
@@ -370,19 +146,7 @@ export function LivingHero({
 
       if (sky.dark !== lastDark) {
         lastDark = sky.dark;
-        const section = sectionRef.current;
-        if (section) {
-          section.style.setProperty("--hero-fg", sky.fg);
-          section.style.setProperty("--hero-inv", sky.inv);
-          section.style.setProperty(
-            "--hero-card-bg",
-            sky.dark ? "rgba(14, 21, 36, 0.62)" : "rgba(255, 247, 219, 0.72)"
-          );
-          section.style.setProperty(
-            "--hero-accent",
-            sky.dark ? "#f5a623" : "#e84c22"
-          );
-        }
+        section.dataset.sky = sky.dark ? "night" : "day";
       }
 
       // Sky-paper vertical gradient
@@ -440,11 +204,9 @@ export function LivingHero({
       }
 
       if (clockTextRef.current) {
-        const hh = String(Math.floor(hrRef.current) % 24).padStart(2, "0");
-        const mm = String(Math.floor((hrRef.current % 1) * 60)).padStart(
-          2,
-          "0"
-        );
+        const minutes = Math.floor(hrRef.current * 60);
+        const hh = String(Math.floor(minutes / 60)).padStart(2, "0");
+        const mm = String(minutes % 60).padStart(2, "0");
         const mode = autoPlayRef.current && !isReduced ? "AUTO" : "HOLD";
         const clockStr = `${mode} · ${hh}:${mm}`;
         if (clockStr !== lastClock) {
@@ -453,14 +215,6 @@ export function LivingHero({
         }
       }
 
-      drawModel(
-        modelCtx,
-        mcW,
-        mcH,
-        isReduced ? 1200 : now,
-        sky.dark,
-        !isReduced
-      );
       rafId = requestAnimationFrame(loop);
     };
 
@@ -472,23 +226,12 @@ export function LivingHero({
   }, [layers.length]);
 
   const currentLayer = layers[activeIdx] ?? layers[DEFAULT_LAYER_INDEX];
-  const initialSky = interpolateSky(9.4);
-
-  const heroStyle = {
-    "--hero-fg": initialSky.fg,
-    "--hero-inv": initialSky.inv,
-    "--hero-card-bg": "rgba(255, 247, 219, 0.72)",
-    "--hero-accent": "#e84c22",
-    color: "var(--hero-fg)",
-  } as CSSProperties;
-
   return (
     <section
       id="landing"
       ref={sectionRef}
       onPointerMove={handlePointerMove}
-      style={heroStyle}
-      className="border-primary relative flex min-h-[calc(100vh-58px)] flex-col overflow-hidden border-b-2 transition-colors duration-200 select-none md:min-h-[calc(100vh-74px)]"
+      className="atmospheric-hero border-primary relative flex min-h-[532px] flex-col overflow-hidden border-b-2 select-none sm:min-h-[516px]"
     >
       <canvas
         ref={bgCanvasRef}
@@ -546,7 +289,7 @@ export function LivingHero({
           </span>
           <button
             type="button"
-            onClick={() => setAutoPlay((prev) => !prev)}
+            onClick={() => setAutoPlay((previous) => !previous)}
             disabled={reducedMotion}
             style={{ borderColor: "var(--hero-fg)" }}
             className="inline-flex cursor-pointer items-center gap-2 border px-2.5 py-1 font-mono text-[10px] tracking-[0.08em] uppercase transition-opacity duration-150 hover:opacity-78 disabled:cursor-not-allowed disabled:opacity-60"
@@ -560,16 +303,14 @@ export function LivingHero({
               style={{ backgroundColor: "var(--hero-accent)" }}
               className={
                 "inline-block size-1.5 rounded-full " +
-                (effectiveAutoPlay ? "animate-pulse" : "opacity-45")
+                (effectiveAutoPlay ? "motion-safe:animate-pulse" : "opacity-45")
               }
             />
             <span ref={clockTextRef}>AUTO · 09:24</span>
           </button>
         </div>
 
-        {/* Two-column living hero body */}
-        <div className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 items-center gap-10 py-8 md:grid-cols-[1.15fr_0.85fr] md:gap-12 md:py-12">
-          {/* Left Column: Altitude Spine + Portrait Masthead */}
+        <div className="mx-auto grid w-full max-w-[620px] flex-1 items-center pt-8 pb-14 md:pt-12 md:pb-16">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-[78px_1fr] sm:items-stretch sm:gap-5">
             <div
               data-layer-spine
@@ -598,7 +339,9 @@ export function LivingHero({
                       backgroundColor: isActive
                         ? "var(--hero-accent)"
                         : "transparent",
-                      color: isActive ? "#fff7db" : "var(--hero-fg)",
+                      color: isActive
+                        ? "var(--hero-active-text)"
+                        : "var(--hero-fg)",
                     }}
                     className={
                       "flex flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 border-r px-2 py-2.5 font-mono text-[10px] font-bold tracking-[0.06em] uppercase transition-[background-color,color,opacity] duration-100 last:border-r-0 sm:border-r-0 sm:border-b sm:last:border-b-0 " +
@@ -624,7 +367,7 @@ export function LivingHero({
                       borderColor: "var(--hero-fg)",
                       boxShadow: "4px 4px 0 var(--hero-accent)",
                     }}
-                    className="bg-canvas relative h-28 w-24 shrink-0 overflow-hidden border-[1.5px] md:h-32 md:w-28"
+                    className="relative h-24 w-20 shrink-0 overflow-hidden border-[1.5px] bg-[#efe4ca] sm:h-28 sm:w-24 md:h-32 md:w-28"
                   >
                     <Image
                       src={pictureUrl}
@@ -632,7 +375,7 @@ export function LivingHero({
                       fill
                       priority
                       className="object-cover object-top"
-                      sizes="112px"
+                      sizes="(min-width: 768px) 112px, (min-width: 640px) 96px, 80px"
                     />
                     <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-[#111c26]/85 px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-[0.08em] text-[#fff7db] uppercase">
                       <span>{location ? location.split(",")[0] : "IN"}</span>
@@ -643,7 +386,7 @@ export function LivingHero({
 
                 <div
                   key={`head-${currentLayer.id}`}
-                  className="animate-in slide-in-from-bottom-1 min-w-0 duration-100 ease-out"
+                  className="motion-safe:animate-in motion-safe:slide-in-from-bottom-1 min-w-0 duration-100 ease-out"
                 >
                   <p
                     style={{ color: "var(--hero-accent)" }}
@@ -651,7 +394,7 @@ export function LivingHero({
                   >
                     {operatorName} · {currentLayer.kicker.split("·")[0]?.trim()}
                   </p>
-                  <h1 className="font-sans text-4xl leading-[0.86] font-black tracking-tighter uppercase sm:text-5xl lg:text-6xl">
+                  <h1 className="font-sans text-[clamp(1.5rem,6.5vw,2.25rem)] leading-[0.86] font-black tracking-tighter break-words uppercase sm:text-5xl lg:text-6xl">
                     {currentLayer.titleLines[0]}
                     <br />
                     {currentLayer.titleLines[1]}
@@ -661,7 +404,7 @@ export function LivingHero({
 
               <p
                 key={`desc-${currentLayer.id}`}
-                className="animate-in slide-in-from-bottom-1 max-w-lg text-sm leading-snug font-semibold opacity-90 duration-100 ease-out md:text-base"
+                className="motion-safe:animate-in motion-safe:slide-in-from-bottom-1 max-w-lg text-sm leading-snug font-semibold opacity-90 duration-100 ease-out md:text-base"
               >
                 {currentLayer.desc}
               </p>
@@ -689,74 +432,6 @@ export function LivingHero({
               </div>
             </div>
           </div>
-
-          {/* Right Column */}
-          <div
-            style={{
-              borderColor: "var(--hero-fg)",
-              backgroundColor: "var(--hero-card-bg)",
-            }}
-            className="flex flex-col overflow-hidden border-[1.5px] shadow-[0_10px_24px_rgba(0,0,0,0.08)] backdrop-blur-[6px] transition-[background-color,border-color] duration-180"
-          >
-            <div
-              style={{ borderColor: "var(--hero-fg)" }}
-              className="flex items-center justify-between border-b-[1.5px] px-4 py-2.5 font-mono text-[11px] font-bold tracking-[0.1em] uppercase"
-            >
-              <span className="truncate pr-3">{currentLayer.cardTitle}</span>
-              <span className="shrink-0">{currentLayer.hpa}</span>
-            </div>
-
-            <div
-              style={{ borderColor: "var(--hero-fg)" }}
-              className="relative h-44 border-b md:h-52"
-            >
-              <canvas
-                ref={modelCanvasRef}
-                aria-hidden="true"
-                className="absolute inset-0 block h-full w-full"
-              />
-            </div>
-
-            <div
-              key={`rows-${currentLayer.id}`}
-              className="animate-in slide-in-from-bottom-1 flex flex-col font-mono text-xs duration-100 ease-out md:text-[13px]"
-            >
-              {currentLayer.rows.map((row, i) => {
-                const rowClass =
-                  "flex items-center justify-between gap-3 px-4 py-3 " +
-                  (i > 0 ? "border-t border-current/70" : "");
-
-                if (row.href) {
-                  return (
-                    <Link
-                      key={`${currentLayer.id}-${row.label}`}
-                      href={row.href}
-                      className={`${rowClass} group transition-opacity duration-100 hover:opacity-80`}
-                    >
-                      <span className="truncate font-semibold group-hover:underline">
-                        {row.label}
-                      </span>
-                      <span className="shrink-0 text-[11px] opacity-70">
-                        {row.meta}
-                      </span>
-                    </Link>
-                  );
-                }
-
-                return (
-                  <div
-                    key={`${currentLayer.id}-${row.label}`}
-                    className={rowClass}
-                  >
-                    <span className="truncate font-semibold">{row.label}</span>
-                    <span className="shrink-0 text-[11px] opacity-70">
-                      {row.meta}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
         </div>
 
         {/* Footer telemetry bar */}
@@ -765,7 +440,10 @@ export function LivingHero({
           className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 font-mono text-[10px] tracking-[0.1em] uppercase opacity-82 md:text-[11px]"
         >
           <span>LIVE · {currentLayer.hpa}</span>
-          <span ref={footRightRef}>SKY CYCLE: AUTO</span>
+          <span>
+            SKY CYCLE:{" "}
+            {reducedMotion ? "REDUCED MOTION" : autoPlay ? "AUTO" : "PAUSED"}
+          </span>
         </div>
       </div>
 
