@@ -12,13 +12,13 @@ import {
   type Highlighter,
 } from "shiki";
 
-const SHIKI_THEME = "min-light";
+const SHIKI_THEMES = { light: "min-light", dark: "min-dark" } as const;
 let highlighterPromise: Promise<Highlighter> | null = null;
 
 function getHighlighter() {
   if (!highlighterPromise) {
     highlighterPromise = createHighlighter({
-      themes: [SHIKI_THEME],
+      themes: Object.values(SHIKI_THEMES),
       langs: ["text"],
     });
   }
@@ -38,14 +38,14 @@ async function highlightCode(
     } catch {
       return highlighter.codeToHtml(content, {
         lang: "text",
-        theme: SHIKI_THEME,
+        themes: SHIKI_THEMES,
       });
     }
   }
 
   return highlighter.codeToHtml(content, {
     lang,
-    theme: SHIKI_THEME,
+    themes: SHIKI_THEMES,
   });
 }
 import {

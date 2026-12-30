@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { useSiteTheme } from "@/lib/site-theme";
 
 type ChartResult = { code: string } & ({ svg: string } | { error: string });
 
 export function MermaidChart({ code }: { code: string }) {
+  const theme = useSiteTheme();
   const id = `mermaid-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const [result, setResult] = useState<ChartResult | null>(null);
 
@@ -25,6 +27,7 @@ export function MermaidChart({ code }: { code: string }) {
           startOnLoad: false,
           theme: "base",
           themeVariables: {
+            darkMode: theme === "dark",
             primaryColor: getVar("--canvas") || "#fff7db",
             primaryTextColor: getVar("--primary") || "#000000",
             primaryBorderColor: getVar("--primary") || "#000000",
@@ -55,7 +58,7 @@ export function MermaidChart({ code }: { code: string }) {
     return () => {
       cancelled = true;
     };
-  }, [code, id]);
+  }, [code, id, theme]);
 
   if (!code) return null;
 
